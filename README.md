@@ -61,7 +61,7 @@ npm run start
 ## Deployment
 
 - Custom domain: https://pavan-sankiliraj.cv
-- Production deployment (Vercel): added after initial deploy
+- Production deployment (Vercel): https://pavan-sankiliraj-cv.vercel.app
 
 ## License
 
