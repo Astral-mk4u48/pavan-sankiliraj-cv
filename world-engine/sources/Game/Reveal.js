@@ -15,7 +15,7 @@ export class Reveal
         this.position2Uniform = uniform(vec2(this.position.x, this.position.z))
         this.distance = uniform(0)
         this.thickness = uniform(0.05)
-        this.color = uniform(color('#e88eff'))
+        this.color = uniform(color('#00DD72'))
         this.intensity = uniform(5.5)
         this.intensityMultiplier = 1
         this.sound = this.game.audio.register({
@@ -84,13 +84,9 @@ export class Reveal
                     }
                 )
 
-                // Intro loader => Show label and sound button
-                this.game.world.intro.setText()
-                this.game.world.intro.setSoundButton()
-                this.game.ticker.wait(1, () =>
-                {
-                    this.game.world.intro.showLabel()
-                })
+                // Intro loader => keep custom HTML entry overlay in parent frame
+                if(window.parent !== window)
+                    window.parent.postMessage({ type: 'folio-ready' }, window.location.origin)
 
                 // Cherry trees
                 if(this.game.world.cherryTrees)
@@ -123,7 +119,7 @@ export class Reveal
                     
                     const intersect = this.game.rayCursor.addIntersect({
                         active: true,
-                        shape: new THREE.Sphere(position, 3.5),
+                        shape: new THREE.Sphere(position, 4.5),
                         onClick: next,
                         onEnter: () =>
                         {
@@ -137,11 +133,9 @@ export class Reveal
                     
                     // Inputs (for gamepad and keyboard)
                     this.game.inputs.addActions([
-                        { name: 'introStart', categories: [ 'intro' ], keys: [ 'Gamepad.cross', 'Keyboard.Enter', 'Keyboard.ArrowUp', 'Keyboard.ArrowDown', 'Keyboard.KeyW', 'Keyboard.KeyD' ] },
+                        { name: 'introStart', categories: [ 'intro' ], keys: [ 'Gamepad.cross', 'Keyboard.Enter', 'Keyboard.Space', 'Keyboard.ArrowUp', 'Keyboard.ArrowDown', 'Keyboard.ArrowLeft', 'Keyboard.ArrowRight', 'Keyboard.KeyW', 'Keyboard.KeyA', 'Keyboard.KeyS', 'Keyboard.KeyD' ] },
                     ])
 
-            // { name: 'forward',               categories: [ 'wandering', 'racing', 'cinematic' ], keys: [ 'Keyboard.ArrowUp', 'Keyboard.KeyW', 'Gamepad.up', 'Gamepad.r2' ] },
-            // { name: 'right',                 categories: [ 'wandering', 'racing', 'cinematic' ], keys: [ 'Keyboard.ArrowRight', 'Keyboard.KeyD', 'Gamepad.right' ] },
                     this.game.inputs.events.on('introStart', inputCallback)
                 }
             })
@@ -168,11 +162,15 @@ export class Reveal
             )
 
             // Intro loader => Hide label
-            this.game.world.intro.hideLabel()
+            if(this.game.world.intro)
+                this.game.world.intro.hideLabel()
 
             // Inputs
             this.game.inputs.filters.clear()
             this.game.inputs.filters.add('wandering')
+
+            if(window.parent !== window)
+                window.parent.postMessage({ type: 'folio-started' }, window.location.origin)
 
             // View
             this.game.view.focusPoint.isTracking = true
@@ -227,6 +225,19 @@ export class Reveal
         }
 
         this.step = step
+    }
+
+    startExperience()
+    {
+        if(this.step < 1)
+        {
+            this.updateStep(1)
+        }
+        else
+        {
+            this.game.inputs.filters.clear()
+            this.game.inputs.filters.add('wandering')
+        }
     }
 
     update()

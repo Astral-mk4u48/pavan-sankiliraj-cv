@@ -280,6 +280,9 @@ export class Intro
 
     hideLabel()
     {
+        if(!this.text?.mesh || !this.soundButton?.mesh)
+            return
+
         const speedMultiplier = this.game.debug.active ? 4 : 1
         const dummy = { scale: 1 }
         gsap.to(
@@ -319,25 +322,28 @@ export class Intro
 
         // Geometries
         this.circle.mesh.geometry.dispose()
-        this.soundButton.mesh.geometry.dispose()
-        this.text.mesh.geometry.dispose()
+        this.soundButton?.mesh?.geometry?.dispose()
+        this.text?.mesh?.geometry?.dispose()
 
         // Materials
         this.circle.mesh.material.dispose()
-        this.soundButton.mesh.material.dispose()
-        this.text.mesh.material.dispose()
+        this.soundButton?.mesh?.material?.dispose()
+        this.text?.mesh?.material?.dispose()
 
         // Textures
-        this.game.resources.soundTexture.dispose()
+        this.game.resources.soundTexture?.dispose()
 
-        this.text.textures.forEach((value, key) =>
+        this.text?.textures?.forEach((value) =>
         {
             value.dispose()
         })
         
         // Events
         this.game.ticker.events.off('tick', this.update)
-        this.game.inputs.gamepad.events.off('typeChange', this.text.updateTexture)
-        this.game.inputs.events.off('modeChange', this.text.updateTexture)
+        if(this.text?.updateTexture)
+        {
+            this.game.inputs.gamepad.events.off('typeChange', this.text.updateTexture)
+            this.game.inputs.events.off('modeChange', this.text.updateTexture)
+        }
     }
 }

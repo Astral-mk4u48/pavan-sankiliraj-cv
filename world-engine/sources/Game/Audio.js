@@ -659,6 +659,8 @@ export class Audio
             localStorage.setItem('soundToggle', '1')
             document.documentElement.classList.add('is-audio-muted')
             this.events.trigger('muteChange', [ true ])
+            if(window.parent !== window)
+                window.parent.postMessage({ type: 'folio-sound-state', muted: true }, window.location.origin)
         }
 
         this.mute.deactivate = () =>
@@ -671,16 +673,20 @@ export class Audio
             localStorage.setItem('soundToggle', '0')
             document.documentElement.classList.remove('is-audio-muted')
             this.events.trigger('muteChange', [ false ])
+            if(window.parent !== window)
+                window.parent.postMessage({ type: 'folio-sound-state', muted: false }, window.location.origin)
         }
 
-        // From local storage
+        // Default muted unless the visitor explicitly unmuted previously
         const soundToggleLocal = localStorage.getItem('soundToggle')
-        if(soundToggleLocal !== null && soundToggleLocal === '1')
+        if(soundToggleLocal === '0')
+            this.mute.deactivate()
+        else
             this.mute.activate()
 
         // Inputs keyboard
         this.game.inputs.addActions([
-            { name: 'mute', categories: [ 'intro', 'modal', 'menu', 'racing', 'cinematic', 'wandering' ], keys: [ 'Keyboard.l' ] },
+            { name: 'mute', categories: [ 'intro', 'modal', 'menu', 'racing', 'cinematic', 'wandering' ], keys: [ 'Keyboard.KeyM', 'Keyboard.l' ] },
         ])
         this.game.inputs.events.on('mute', (action) =>
         {

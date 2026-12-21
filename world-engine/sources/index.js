@@ -3,11 +3,76 @@ import { Game } from './Game/Game.js'
 import consoleLog from './data/consoleLog.js'
 
 if(import.meta.env.VITE_LOG)
-    console.log(
-        ...consoleLog
-    )
+    console.log(...consoleLog)
 
+const game = new Game()
 if(import.meta.env.VITE_GAME_PUBLIC)
-    window.game = new Game()
-else
-    new Game()
+    window.game = game
+
+// Keep keyboard focus inside the iframe whenever the user clicks on the canvas.
+window.addEventListener('pointerdown', () =>
+{
+    window.focus()
+})
+
+// Parent <-> iframe postMessage bridge for HUD controls, teleport, and audio.
+window.addEventListener('message', (event) =>
+{
+    if(event.origin !== window.location.origin)
+        return
+
+    const data = event.data
+    if(!data || typeof data !== 'object')
+        return
+
+    if(data.type === 'folio-focus')
+    {
+        window.focus()
+    }
+    else if(data.type === 'folio-start')
+    {
+        if(game.reveal)
+            game.reveal.startExperience()
+        window.focus()
+    }
+    else if(data.type === 'folio-reset')
+    {
+        if(game.player && game.physicalVehicle)
+        {
+            if(game.reveal && game.reveal.step < 1)
+                game.reveal.startExperience()
+            game.player.respawn()
+        }
+        window.focus()
+    }
+    else if(data.type === 'folio-teleport' && typeof data.waypoint === 'string')
+    {
+        if(game.reveal && game.reveal.step < 1)
+            game.reveal.startExperience()
+
+        if(game.modals?.state === 1)
+            game.modals.close()
+        if(game.menu?.state === 1)
+            game.menu.close()
+
+        if(game.world?.areas?.projects?.state === 3)
+            game.world.areas.projects.close()
+        if(game.world?.areas?.lab?.state === 3)
+            game.world.areas.lab.close()
+
+        if(game.player && game.respawns?.getByName(data.waypoint))
+            game.player.respawn(data.waypoint)
+
+        window.focus()
+    }
+    else if(data.type === 'folio-set-muted')
+    {
+        if(game.audio?.mute)
+        {
+            if(data.muted)
+                game.audio.mute.activate()
+            else
+                game.audio.mute.deactivate()
+        }
+    }
+})
