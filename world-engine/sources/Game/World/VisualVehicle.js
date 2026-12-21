@@ -154,13 +154,17 @@ export class VisualVehicle
         plateMesh.rotation.y = -Math.PI * 0.5
         this.parts.chassis.add(plateMesh)
 
-        // Subtle crimson rear hardware bar + #00DD72 telemetry LED strip on roof rack.
-        const crimsonMat = new MeshDefaultMaterial({ colorNode: color('#D92638'), hasWater: false })
-        const trimBar = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 1.18), crimsonMat)
-        trimBar.position.set(-1.26, 0.42, 0)
-        this.parts.chassis.add(trimBar)
+        // Subtle hardware bar + #00DD72 telemetry LED strip on roof rack.
+        this.trimMaterials = {
+            crimsonObsidian: new MeshDefaultMaterial({ colorNode: color('#D92638'), hasWater: false }),
+            studioWhite: new MeshDefaultMaterial({ colorNode: color('#0F4C81'), hasWater: false }),
+            emeraldCarbon: new MeshDefaultMaterial({ colorNode: color('#00DD72'), hasWater: false }),
+        }
+        this.trimBar = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 1.18), this.trimMaterials.crimsonObsidian)
+        this.trimBar.position.set(-1.26, 0.42, 0)
+        this.parts.chassis.add(this.trimBar)
 
-        const ledMat = new THREE.MeshBasicNodeMaterial({ colorNode: vec3(0, 1.85, 0.95) })
+        const ledMat = new THREE.MeshBasicNodeMaterial({ colorNode: vec3(0, 1.65, 0.85) })
         for(const z of [ -0.22, 0, 0.22 ])
         {
             const led = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.1), ledMat)
@@ -174,11 +178,14 @@ export class VisualVehicle
         this.paints = {}
 
         this.paints.choices = {}
-        this.paints.choices.obsidian = this.game.materials.createGradient('obsidianGradient', '#2A303C', '#14171D', this.game.materials.debugPanel?.addFolder({ title: 'obsidianGradient' }))
+        this.paints.choices.crimsonObsidian = this.game.materials.createGradient('crimsonObsidianGradient', '#4A5263', '#252A36', this.game.materials.debugPanel?.addFolder({ title: 'crimsonObsidianGradient' }))
+        this.paints.choices.studioWhite = this.game.materials.createGradient('studioWhiteGradient', '#F8FAFC', '#CBD5E1', this.game.materials.debugPanel?.addFolder({ title: 'studioWhiteGradient' }))
+        this.paints.choices.emeraldCarbon = this.game.materials.createGradient('emeraldCarbonGradient', '#33594D', '#1B2B28', this.game.materials.debugPanel?.addFolder({ title: 'emeraldCarbonGradient' }))
+        this.paints.choices.obsidian = this.paints.choices.crimsonObsidian
         this.paints.choices.red = this.game.materials.getFromName('redGradient')
         this.paints.choices.orange = this.game.materials.createGradient('orangeGradient', '#D92638', '#6E1423', this.game.materials.debugPanel?.addFolder({ title: 'orangeGradient' }))
-        this.paints.choices.white = this.game.materials.createGradient('whiteGradient', '#e5e7eb', '#9ca3af', this.game.materials.debugPanel?.addFolder({ title: 'whiteGradient' }))
-        this.paints.choices.black = this.game.materials.createGradient('blackGradient', '#20242d', '#0e1014', this.game.materials.debugPanel?.addFolder({ title: 'blackGradient' }))
+        this.paints.choices.white = this.paints.choices.studioWhite
+        this.paints.choices.black = this.game.materials.createGradient('blackGradient', '#2F3542', '#171A21', this.game.materials.debugPanel?.addFolder({ title: 'blackGradient' }))
         
         // Flames
         {
@@ -265,7 +272,7 @@ export class VisualVehicle
             }
         }
 
-        this.paints.changeTo = (name = 'red') =>
+        this.paints.changeTo = (name = 'crimsonObsidian') =>
         {
             const material = this.paints.choices[name]
 
@@ -279,14 +286,25 @@ export class VisualVehicle
                 if(wheel.painted)
                     wheel.painted.material = material
             }
+
+            if(this.trimBar && this.trimMaterials?.[name])
+                this.trimBar.material = this.trimMaterials[name]
+
+            this.currentPaint = name
+            return true
+        }
+
+        this.setPaintPreset = (preset = 'crimsonObsidian') =>
+        {
+            this.paints.changeTo(this.trimMaterials?.[preset] ? preset : 'crimsonObsidian')
         }
         
-        // Default to matte obsidian body paint (crimson hardware accents stay on trim).
-        this.paints.changeTo('obsidian')
+        // Default to crisp luminous satin obsidian + crimson hardware trim.
+        this.setPaintPreset('crimsonObsidian')
 
         this.game.achievements.events.on('rewardActiveChange', (reward) =>
         {
-            this.paints.changeTo(reward.name === 'red' ? 'obsidian' : reward.name)
+            this.paints.changeTo(reward.name === 'red' ? 'crimsonObsidian' : reward.name)
         })
     }
 
