@@ -3,17 +3,56 @@ import { EXPERIENCE, RECOGNITION, SKILL_GROUPS } from "@/data/portfolio";
 export function Credentials() {
   return (
     <>
+      <section id="stack" className="border-t border-rule py-16 sm:py-24">
+        <div className="mx-auto max-w-5xl px-5 sm:px-8">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
+            <h2 className="text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-3xl">
+              Technical Stack
+            </h2>
+            <p className="text-sm text-ink-muted">
+              Core tools across web systems, Linux ops, and embedded hardware.
+            </p>
+          </div>
+          <dl className="mt-10 divide-y divide-rule border-y border-rule">
+            {SKILL_GROUPS.map((group) => (
+              <div
+                key={group.label}
+                className="grid gap-3 py-6 sm:grid-cols-12 sm:items-baseline sm:gap-8"
+              >
+                <dt className="text-sm font-semibold text-ink sm:col-span-3">
+                  {group.label}
+                </dt>
+                <dd className="flex flex-wrap gap-x-5 gap-y-2 sm:col-span-9">
+                  {group.items.map((item) => (
+                    <span
+                      key={item}
+                      className="font-mono text-[13px] text-ink-secondary"
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
       <section id="experience" className="border-t border-rule py-16 sm:py-24">
         <div className="mx-auto max-w-5xl px-5 sm:px-8">
           <h2 className="text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-3xl">
             Experience &amp; Leadership
           </h2>
-          <ul className="mt-10 divide-y divide-rule border-y border-rule">
+          <ol className="mt-10 space-y-10 border-l border-rule pl-6 sm:pl-8">
             {EXPERIENCE.map((item) => (
               <li
                 key={`${item.organization}-${item.role}`}
-                className="grid gap-4 py-8 md:grid-cols-12 md:gap-8"
+                className="relative grid gap-3 md:grid-cols-12 md:gap-8"
               >
+                <span
+                  aria-hidden="true"
+                  className="absolute -left-[29px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-accent bg-page sm:-left-[37px]"
+                />
                 <div className="md:col-span-4">
                   <h3 className="text-base font-semibold text-ink">
                     {item.role}
@@ -37,32 +76,7 @@ export function Credentials() {
                 </div>
               </li>
             ))}
-          </ul>
-        </div>
-      </section>
-
-      <section id="stack" className="border-t border-rule py-16 sm:py-24">
-        <div className="mx-auto max-w-5xl px-5 sm:px-8">
-          <h2 className="text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-3xl">
-            Technical Stack
-          </h2>
-          <dl className="mt-10 divide-y divide-rule border-y border-rule">
-            {SKILL_GROUPS.map((group) => (
-              <div
-                key={group.label}
-                className="grid gap-2 py-6 sm:grid-cols-12 sm:gap-8"
-              >
-                <dt className="text-sm font-semibold text-ink sm:col-span-3">
-                  {group.label}
-                </dt>
-                <dd className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-ink-secondary sm:col-span-9">
-                  {group.items.map((item) => (
-                    <span key={item}>{item}</span>
-                  ))}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          </ol>
         </div>
       </section>
 
