@@ -56,96 +56,10 @@ export class Notifications
         // }
     }
 
-    show(html = '', type = '', duration = 3, clickCallback = null, id = null)
+    show()
     {
-        // Pending
-        if(this.current)
-        {
-            // Test if last has same ID to avoid spam
-            if(id !== null && this.pendings.length)
-            {
-                const withSameId = this.pendings.find(([a, b, c, d, lastId]) => lastId === id)
-                
-                if(withSameId || id === this.current.id)
-                {
-                    return false
-                }
-            }
-
-            this.pendings.push([ html, type, duration, clickCallback, id ])
-            return false
-        }
-
-        this.state = Notifications.STATE_VISIBLE
-
-        const item = {}
-
-        item.id = id
-        item.element = document.createElement('div')
-        item.element.classList.add('notification')
-
-        if(type)
-            item.element.classList.add(`is-${type}`)
-            
-        item.element.innerHTML = html
-
-        item.timeBar = document.createElement('div')
-        item.timeBar.classList.add('time-bar')
-        item.element.append(item.timeBar)
-
-        item.element.addEventListener('transitionend', (event) =>
-        {
-            if(event.target === item.element && item.element.classList.contains('is-leaving'))
-            {
-                this.items.removeChild(item.element)
-                this.current = null
-                this.state = Notifications.STATE_HIDDEN
-                
-                if(this.pendings.length)
-                {
-                    const pending = this.pendings.shift()
-                    this.show(...pending)
-                }
-            }
-        })
-
-        requestAnimationFrame(() =>
-        {
-            requestAnimationFrame(() =>
-            {
-                item.element.classList.add('is-visible')
-            })
-        })
-
-        item.element.addEventListener('click', (event) =>
-        {
-            event.preventDefault()
-
-            if(typeof clickCallback === 'function')
-            {
-                clickCallback()
-            }
-
-            this.hide()
-        }, { once: true })
-
-        item.element.addEventListener('pointerenter', (event) =>
-        {
-            if(event.pointerType !== 'touch')
-                this.timeHold = true
-        })
-
-        item.element.addEventListener('pointerleave', (event) =>
-        {
-            this.timeHold = false
-        })
-
-        this.timeTotal = duration
-        this.timeLeft = duration
-
-        this.items.append(item.element)
-
-        this.current = item
+        // Legacy DOM notifications are replaced by parent Telemetry Toasts in WorldCanvas.tsx.
+        return false
     }
 
     hide()

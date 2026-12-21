@@ -9,13 +9,14 @@ The interactive 3D studio embedded in Section 2 (`world-engine/`, compiled to `p
 - **Build-time data sync:** `scripts/sync-portfolio-data.mjs` exports `src/data/portfolio.ts` into `world-engine/sources/data/portfolio.generated.json` so projects, hardware builds, recognition, and contact data stay synced with the Editorial CV.
 - **Input, focus & bridge fixes:** Added automatic iframe focus, non-blocking `pointer-events-none` HUD overlay, null-safe `Keyboard.js` handling, `Space` brake mapping, default-muted audio (`M`), and a bidirectional `postMessage` bridge for start, reset, waypoint teleport, mute sync, project modals, contact modals, and `Esc` exit.
 - **Identity & visual transformation:**
-  - Replaced Bruno's spawn lettering with knockable extruded beveled 3D **`PAVAN SANKILIRAJ`** blocks (crimson `#D92638` + matte charcoal `#262C3A` + `#00DD72` base trim).
-  - Restyled the vehicle to matte obsidian (`#2A303C` / `#14171D`) with crimson trim (`#D92638`), a `#00DD72` roof telemetry LED bar, and an **`ASTRAL-01`** rear license plate.
-  - Shifted day/dusk/night/dawn lighting presets, slate-obsidian terrain/flagstones, emerald-teal grass, deep teal water, and crimson/pine/steel-blue tree canopies away from Bruno's defaults.
+  - Replaced Bruno's spawn lettering with knockable extruded beveled 3D **`PAVAN SANKILIRAJ`** blocks (warm painted crimson `#E03E4E` + alabaster stone `#F3EEE8` with `MeshDefaultMaterial` shading, aligned along the spawn clearing diagonal with zero overlap).
+  - Restyled the vehicle with 3 live paint presets (`Crimson Obsidian`, `Studio White & Blue`, `Emerald Carbon`), subtle `#00DD72` roof telemetry LEDs, and an **`ASTRAL-01`** rear license plate.
+  - Added 3 curated luminous atmospheres (`Rose Dusk` default, `Golden Day`, `Midnight Lab`) shifting light, shadow fill, fog, water, stone slabs, grass, and stylized tree canopies cleanly away from Bruno's defaults.
 - **Portfolio zones & stripped clutter:**
   - Replaced `ProjectsArea` and `LabArea` screens with procedural `CanvasTexture` dossiers driven by `src/data/portfolio.ts`, opening a non-blocking daylight modal in Next.js.
-  - Added a custom **`astral-node` server rack** (blinking `#00DD72` LEDs + spinning telemetry dish) and a **DRSEF 3rd Place Winner** recognition plaque beside the hardware lab.
-  - Disabled the WebSocket multiplayer client (`Server.js`), live chat (`Whispers`), leaderboard (`circuit` tab), Bruno's gag statue/fans, and leftover personal zones (`altar`, `cookie`, `circuit`, `toilet`, `timeMachine`, `achievements`, `career`, `behindTheScene`).
+  - Added a handcrafted **`astral-node` Telemetry Booth** (beveled stone plinth, timber posts/canopy, recessed slate cabinet with `#00DD72` status pips, static spec screen, spinning dish) and a **DRSEF 3rd Place Winner** recognition plaque positioned clear of the Lab billboard.
+  - Added a procedural custom map of Pavan's 5 zones (`N` shortcut), Zone Explorer (`X / 5 Discovered`), Telemetry Toasts (with in-place flip-upright assist on `R`), and WebGL context-loss recovery.
+  - Disabled the WebSocket multiplayer client (`Server.js`), live chat (`Whispers`), leaderboard (`circuit` tab), legacy DOM notifications, unused weather/cataclysm emitters (`RainLines`, `Lightnings`, `Fireballs`, `Snow`, `Tornado`), Bruno's gag statue/fans, and leftover personal zones (`altar`, `cookie`, `circuit`, `toilet`, `timeMachine`, `achievements`, `career`, `behindTheScene`).
   - Excluded `resources/` (Blender source files) and the three 44 MB uncompressed `.wav` music masters from `static/sounds/musics/` (keeping only the compressed CC0 1.0 `.mp3` tracks).
 
 ### Upstream License (`brunosimon/folio-2025`)
