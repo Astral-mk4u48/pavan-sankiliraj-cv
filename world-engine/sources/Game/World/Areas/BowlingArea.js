@@ -520,6 +520,8 @@ export class BowlingArea extends Area
         this.events.on('boundingIn', () =>
         {
             this.game.achievements.setProgress('areas', 'bowling')
+            if(window.parent !== window)
+                window.parent.postMessage({ type: 'folio-zone-enter', zone: 'bowling' }, window.location.origin)
         })
     }
 

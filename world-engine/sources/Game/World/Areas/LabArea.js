@@ -1247,6 +1247,8 @@ export class LabArea extends Area
         this.events.on('boundingIn', () =>
         {
             this.game.achievements.setProgress('areas', 'lab')
+            if(window.parent !== window)
+                window.parent.postMessage({ type: 'folio-zone-enter', zone: 'lab' }, window.location.origin)
         })
     }
 
@@ -1428,102 +1430,258 @@ export class LabArea extends Area
 
     setAstralNodeLandmark()
     {
-        const anchor = this.references.items.get('interactivePoint')?.[0]?.position
-        if(!anchor)
-            return
+        // Positioned clear of the Lab billboard (10.82, 15.39) and respawnLab (17.88, 18.80).
+        const boothPos = new THREE.Vector3(22.2, 0, 14.8)
+        const boothGroup = new THREE.Group()
+        boothGroup.position.copy(boothPos)
+        boothGroup.rotation.y = Math.PI * 0.14
 
-        // Stylized astral-node server rack sculpture beside the hardware lab.
-        const rackGroup = new THREE.Group()
-        const rackPos = new THREE.Vector3(anchor.x - 4.8, 0, anchor.z - 2.2)
-        rackGroup.position.copy(rackPos)
-        rackGroup.rotation.y = Math.PI * 0.18
+        // Handcrafted folio-2025 architectural palette (warm stone, timber, painted metal).
+        const stoneMat = new MeshDefaultMaterial({ colorNode: color('#D6CFC7'), hasWater: false })
+        const stoneTrimMat = new MeshDefaultMaterial({ colorNode: color('#B8AFA6'), hasWater: false })
+        const timberMat = new MeshDefaultMaterial({ colorNode: color('#8B5E3C'), hasWater: false })
+        const canopyWoodMat = new MeshDefaultMaterial({ colorNode: color('#7C5338'), hasWater: false })
+        const crimsonMat = new MeshDefaultMaterial({ colorNode: color('#C93B4B'), hasWater: false })
+        const cabinetMat = new MeshDefaultMaterial({ colorNode: color('#3B4254'), hasWater: false })
+        const metalMat = new MeshDefaultMaterial({ colorNode: color('#616A7D'), hasWater: false })
 
-        const darkMat = new MeshDefaultMaterial({ colorNode: color('#181B20'), hasWater: false })
-        const railMat = new MeshDefaultMaterial({ colorNode: color('#D92638'), hasWater: false })
-        const panelMat = new MeshDefaultMaterial({ colorNode: color('#252B3B'), hasWater: false })
+        // Stepped beveled stone plinth
+        const plinthLow = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.22, 2.5), stoneTrimMat)
+        plinthLow.position.y = 0.11
+        plinthLow.castShadow = true
+        plinthLow.receiveShadow = true
+        boothGroup.add(plinthLow)
 
-        const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.35, 2.0), panelMat)
-        plinth.position.y = 0.175
-        plinth.castShadow = true
-        plinth.receiveShadow = true
-        rackGroup.add(plinth)
+        const plinthTop = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.22, 2.15), stoneMat)
+        plinthTop.position.y = 0.33
+        plinthTop.castShadow = true
+        plinthTop.receiveShadow = true
+        boothGroup.add(plinthTop)
 
-        const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 4.4, 1.35), darkMat)
-        body.position.y = 2.55
-        body.castShadow = true
-        body.receiveShadow = true
-        rackGroup.add(body)
-
-        for(const [ rx, rz ] of [ [-0.96, -0.68], [-0.96, 0.68], [0.96, -0.68], [0.96, 0.68] ])
+        // Timber corner posts supporting a pitched canopy
+        const postPositions = [
+            [-1.32, -0.88], [1.32, -0.88], [-1.32, 0.88], [1.32, 0.88]
+        ]
+        for(const [ px, pz ] of postPositions)
         {
-            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 4.5, 0.11), railMat)
-            rail.position.set(rx, 2.55, rz)
-            rail.castShadow = true
-            rackGroup.add(rail)
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.3, 0.16), timberMat)
+            post.position.set(px, 2.08, pz)
+            post.castShadow = true
+            post.receiveShadow = true
+            boothGroup.add(post)
+
+            const footing = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.24), crimsonMat)
+            footing.position.set(px, 0.52, pz)
+            boothGroup.add(footing)
         }
 
-        this.astralLeds = []
-        for(let i = 0; i < 8; i++)
-        {
-            const y = 0.95 + i * 0.44
-            const plate = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.3, 0.04), panelMat)
-            plate.position.set(0, y, 0.68)
-            rackGroup.add(plate)
+        // Crossbeams & pitched roof overhang
+        const beamFront = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.14, 0.16), timberMat)
+        beamFront.position.set(0, 3.68, 0.88)
+        beamFront.castShadow = true
+        boothGroup.add(beamFront)
+        const beamBack = beamFront.clone()
+        beamBack.position.z = -0.88
+        boothGroup.add(beamBack)
 
-            const intensity = uniform(i % 2 === 0 ? 1.8 : 0.3)
+        const roofSlab = new THREE.Mesh(new THREE.BoxGeometry(3.55, 0.18, 2.55), canopyWoodMat)
+        roofSlab.position.set(0, 3.86, 0)
+        roofSlab.rotation.x = 0.08
+        roofSlab.castShadow = true
+        roofSlab.receiveShadow = true
+        boothGroup.add(roofSlab)
+
+        const fascia = new THREE.Mesh(new THREE.BoxGeometry(3.62, 0.12, 0.12), crimsonMat)
+        fascia.position.set(0, 3.79, 1.24)
+        boothGroup.add(fascia)
+
+        // Recessed satin-slate server rack cabinet
+        const cabinet = new THREE.Mesh(new THREE.BoxGeometry(1.75, 2.95, 1.05), cabinetMat)
+        cabinet.position.set(-0.35, 1.92, -0.18)
+        cabinet.castShadow = true
+        cabinet.receiveShadow = true
+        boothGroup.add(cabinet)
+
+        const sideRailL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.98, 1.08), crimsonMat)
+        sideRailL.position.set(-1.22, 1.92, -0.18)
+        boothGroup.add(sideRailL)
+        const sideRailR = sideRailL.clone()
+        sideRailR.position.x = 0.52
+        boothGroup.add(sideRailR)
+
+        // Subtle #00DD72 status indicator pips
+        this.astralLeds = []
+        for(let i = 0; i < 6; i++)
+        {
+            const y = 1.02 + i * 0.38
+            const bay = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.24, 0.05), metalMat)
+            bay.position.set(-0.35, y, 0.35)
+            boothGroup.add(bay)
+
+            const intensity = uniform(i % 2 === 0 ? 1.35 : 0.35)
             const ledMat = new THREE.MeshBasicNodeMaterial({
                 colorNode: vec3(0, 0.87, 0.45).mul(intensity)
             })
-            const led = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.03), ledMat)
-            led.position.set(0.45, y, 0.71)
-            rackGroup.add(led)
+            const led = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.06, 0.03), ledMat)
+            led.position.set(0.22, y, 0.38)
+            boothGroup.add(led)
             this.astralLeds.push({ intensity, phase: i * 1.15 })
         }
 
-        // Spinning telemetry dish on top
+        // Static canvas-textured live-node telemetry screen mounted on the right bay (drawn ONCE).
+        const screenCanvas = document.createElement('canvas')
+        screenCanvas.width = 512
+        screenCanvas.height = 512
+        const sctx = screenCanvas.getContext('2d')
+        sctx.fillStyle = '#181D29'
+        sctx.fillRect(0, 0, 512, 512)
+        sctx.fillStyle = '#C93B4B'
+        sctx.fillRect(0, 0, 512, 16)
+        sctx.fillStyle = '#00DD72'
+        sctx.fillRect(360, 0, 152, 16)
+        sctx.fillStyle = '#00DD72'
+        sctx.font = '700 26px monospace'
+        sctx.fillText('ASTRAL-NODE', 36, 72)
+        sctx.fillStyle = '#F3EEE8'
+        sctx.font = '700 32px sans-serif'
+        sctx.fillText('Homelab Telemetry', 36, 118)
+        sctx.fillStyle = '#334155'
+        sctx.fillRect(36, 144, 440, 2)
+        const specs = [
+            ['OS', 'Ubuntu 24.04 LTS'],
+            ['RUNTIME', 'Docker + PM2'],
+            ['MESH', 'Tailscale WireGuard'],
+            ['STORAGE', '1.6 TB Local NVMe/HDD'],
+            ['STATUS', 'ONLINE // 24/7'],
+        ]
+        specs.forEach(([label, value], idx) =>
+        {
+            const y = 200 + idx * 54
+            sctx.fillStyle = '#94A3B8'
+            sctx.font = '600 18px monospace'
+            sctx.fillText(label, 36, y)
+            sctx.fillStyle = label === 'STATUS' ? '#00DD72' : '#F3EEE8'
+            sctx.font = '600 22px monospace'
+            sctx.fillText(value, 165, y)
+        })
+        sctx.fillStyle = '#E03E4E'
+        sctx.font = '600 18px monospace'
+        sctx.fillText('PRESS E FOR TELEMETRY MODAL', 36, 474)
+        const screenTex = new THREE.CanvasTexture(screenCanvas)
+        screenTex.colorSpace = THREE.SRGBColorSpace
+
+        const screenFrame = new THREE.Mesh(new THREE.BoxGeometry(0.84, 1.04, 0.1), stoneTrimMat)
+        screenFrame.position.set(0.92, 1.98, 0.12)
+        boothGroup.add(screenFrame)
+        const screenFace = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.74, 0.94),
+            new THREE.MeshBasicNodeMaterial({ map: screenTex })
+        )
+        screenFace.position.set(0.92, 1.98, 0.18)
+        boothGroup.add(screenFace)
+
+        // Stylized rotating telemetry dish on the canopy
         this.astralDish = new THREE.Group()
-        this.astralDish.position.set(0, 5.15, 0)
-        const dishMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.14, 0.28, 20), panelMat)
-        dishMesh.rotation.x = 0.5
+        this.astralDish.position.set(-0.35, 4.35, -0.1)
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.65, 12), metalMat)
+        mast.position.y = -0.25
+        this.astralDish.add(mast)
+        const dishMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.14, 0.24, 20), stoneMat)
+        dishMesh.rotation.x = 0.55
         dishMesh.castShadow = true
         this.astralDish.add(dishMesh)
         const feed = new THREE.Mesh(
-            new THREE.SphereGeometry(0.11, 10, 10),
-            new THREE.MeshBasicNodeMaterial({ colorNode: vec3(0, 1.9, 0.95) })
+            new THREE.SphereGeometry(0.08, 10, 10),
+            new THREE.MeshBasicNodeMaterial({ colorNode: vec3(0, 1.35, 0.72) })
         )
-        feed.position.set(0, 0.22, 0.22)
+        feed.position.set(0, 0.18, 0.2)
         this.astralDish.add(feed)
-        rackGroup.add(this.astralDish)
+        boothGroup.add(this.astralDish)
 
-        this.game.scene.add(rackGroup)
+        // Physics collider so the truck cannot clip through the booth
+        this.game.objects.add(
+            { model: boothGroup, updateMaterials: false, castShadow: true, receiveShadow: true },
+            {
+                type: 'fixed',
+                position: boothPos.clone(),
+                rotation: boothGroup.quaternion.clone(),
+                colliders: [
+                    { shape: 'cuboid', parameters: [ 1.65, 1.9, 1.2 ], position: { x: 0, y: 1.9, z: 0 } }
+                ]
+            }
+        )
 
-        // DRSEF 3rd Place Winner recognition plaque from src/data/portfolio.ts
+        // Dedicated interactive point opening astral-node-telemetry modal
+        this.game.interactivePoints.create(
+            new THREE.Vector3(22.2, 1.2, 16.9),
+            'astral-node',
+            InteractivePoints.ALIGN_RIGHT,
+            InteractivePoints.STATE_CONCEALED,
+            () =>
+            {
+                if(window.parent !== window)
+                    window.parent.postMessage({ type: 'folio-open-project', slug: 'astral-node-telemetry' }, window.location.origin)
+                else
+                    window.open('https://astral-node-telemetry.vercel.app', '_blank')
+            },
+            () => { this.game.inputs.interactiveButtons.addItems(['interact']) },
+            () => { this.game.inputs.interactiveButtons.removeItems(['interact']) },
+            () => { this.game.inputs.interactiveButtons.removeItems(['interact']) }
+        )
+
+        // DRSEF 3rd Place Winner recognition plaque from src/data/portfolio.ts (generous clearance)
         const drsefItem = portfolioData.RECOGNITION?.find((r) => r.organization?.includes('DRSEF')) || portfolioData.RECOGNITION?.[0]
         if(drsefItem)
         {
+            const plaquePos = new THREE.Vector3(25.4, 0, 17.4)
             const plaqueTex = createRecognitionPlaqueTexture(drsefItem)
             const plaqueGroup = new THREE.Group()
-            plaqueGroup.position.set(rackPos.x + 3.0, 0, rackPos.z + 1.2)
-            plaqueGroup.rotation.y = Math.PI * 0.12
+            plaqueGroup.position.copy(plaquePos)
+            plaqueGroup.rotation.y = Math.PI * 0.08
 
-            const stand = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.65, 0.18), darkMat)
-            stand.position.y = 1.45
-            stand.castShadow = true
-            stand.receiveShadow = true
-            plaqueGroup.add(stand)
+            const baseStone = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.28, 0.72), stoneMat)
+            baseStone.position.y = 0.14
+            baseStone.castShadow = true
+            baseStone.receiveShadow = true
+            plaqueGroup.add(baseStone)
 
-            const pole = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.85, 0.18), railMat)
-            pole.position.y = 0.42
-            plaqueGroup.add(pole)
+            for(const px of [ -1.0, 1.0 ])
+            {
+                const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.85, 0.16), timberMat)
+                pillar.position.set(px, 1.15, 0)
+                pillar.castShadow = true
+                plaqueGroup.add(pillar)
+            }
+
+            const cap = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.14, 0.34), crimsonMat)
+            cap.position.set(0, 2.32, 0)
+            cap.castShadow = true
+            plaqueGroup.add(cap)
+
+            const frame = new THREE.Mesh(new THREE.BoxGeometry(2.78, 1.62, 0.16), stoneTrimMat)
+            frame.position.set(0, 1.48, 0)
+            frame.castShadow = true
+            frame.receiveShadow = true
+            plaqueGroup.add(frame)
 
             const face = new THREE.Mesh(
-                new THREE.PlaneGeometry(2.64, 1.44),
+                new THREE.PlaneGeometry(2.6, 1.42),
                 new THREE.MeshBasicNodeMaterial({ map: plaqueTex })
             )
-            face.position.set(0, 1.45, 0.1)
+            face.position.set(0, 1.48, 0.09)
             plaqueGroup.add(face)
 
-            this.game.scene.add(plaqueGroup)
+            this.game.objects.add(
+                { model: plaqueGroup, updateMaterials: false, castShadow: true, receiveShadow: true },
+                {
+                    type: 'fixed',
+                    position: plaquePos.clone(),
+                    rotation: plaqueGroup.quaternion.clone(),
+                    colliders: [
+                        { shape: 'cuboid', parameters: [ 1.38, 1.2, 0.32 ], position: { x: 0, y: 1.2, z: 0 } }
+                    ]
+                }
+            )
         }
     }
 

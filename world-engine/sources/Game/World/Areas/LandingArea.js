@@ -25,9 +25,8 @@ export class LandingArea extends Area
     setLetters()
     {
         const references = this.references.items.get('letters')
-        const centroid = new THREE.Vector3()
+        const centroid = new THREE.Vector3(45.2, 0, 41.4)
         let baselineY = 0
-        let sampleCount = 0
 
         // Remove Bruno's original letter meshes and rigid bodies so they cannot respawn on reset.
         if(references && references.length > 0)
@@ -38,12 +37,6 @@ export class LandingArea extends Area
                 const body = obj?.physical?.body
                 if(body)
                 {
-                    const t = body.translation()
-                    centroid.x += t.x
-                    centroid.z += t.z
-                    baselineY = Math.max(baselineY, 0)
-                    sampleCount++
-
                     try { this.game.physics.world.removeRigidBody(body) } catch { /* ignore */ }
                 }
 
@@ -72,31 +65,27 @@ export class LandingArea extends Area
             }
         }
 
-        if(sampleCount > 0)
-        {
-            centroid.x /= sampleCount
-            centroid.z /= sampleCount
-        }
-        else
-        {
-            centroid.set(0, 0, -2.5)
-        }
-
+        // High-contrast beveled painted stone/enamel materials matching folio-2025 shading (no glowing slabs).
         const crimsonMaterial = new MeshDefaultMaterial({
-            colorNode: color('#D92638'),
+            colorNode: color('#E03E4E'),
             hasWater: false
         })
-        const slateMaterial = new MeshDefaultMaterial({
-            colorNode: color('#262C3A'),
+        const alabasterMaterial = new MeshDefaultMaterial({
+            colorNode: color('#F3EEE8'),
             hasWater: false
         })
-        const trimMaterial = new THREE.MeshBasicNodeMaterial({
-            colorNode: vec3(0, 0.87, 0.45).mul(1.15)
-        })
+
+        // Align rows along the original spawn clearing diagonal facing the default camera.
+        const theta = Math.atan2(44.25 - 38.97, 49.70 - 38.38)
+        const dirX = Math.cos(theta)
+        const dirZ = -Math.sin(theta)
+        const normX = Math.sin(theta)
+        const normZ = Math.cos(theta)
+        const rowQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), theta)
 
         const rows = [
-            { text: 'PAVAN', height: 1.75, depth: 0.52, gap: 0.24, zOffset: 1.45, material: crimsonMaterial },
-            { text: 'SANKILIRAJ', height: 1.28, depth: 0.42, gap: 0.16, zOffset: -0.95, material: slateMaterial },
+            { text: 'PAVAN', height: 1.55, depth: 0.42, gap: 0.30, nOffset: -0.85, material: crimsonMaterial },
+            { text: 'SANKILIRAJ', height: 1.12, depth: 0.34, gap: 0.22, nOffset: 0.75, material: alabasterMaterial },
         ]
 
         for(const row of rows)
@@ -104,15 +93,16 @@ export class LandingArea extends Area
             const chars = row.text.split('')
             const widths = chars.map((ch) => getBlockLetterMetrics(ch, row.height).width)
             const totalWidth = widths.reduce((sum, w) => sum + w, 0) + row.gap * (chars.length - 1)
-            let cursorX = centroid.x - totalWidth * 0.5
+            let cursor = -totalWidth * 0.5
 
             for(let i = 0; i < chars.length; i++)
             {
                 const ch = chars[i]
                 const w = widths[i]
-                const posX = cursorX + w * 0.5
-                const posY = baselineY + row.height * 0.5 + 0.08
-                const posZ = centroid.z + row.zOffset
+                const along = cursor + w * 0.5
+                const posX = centroid.x + dirX * along + normX * row.nOffset
+                const posY = baselineY + row.height * 0.5 + 0.03
+                const posZ = centroid.z + dirZ * along + normZ * row.nOffset
 
                 const group = new THREE.Group()
                 const geometry = createBlockLetterGeometry(ch, row.height, row.depth)
@@ -121,29 +111,22 @@ export class LandingArea extends Area
                 mesh.receiveShadow = true
                 group.add(mesh)
 
-                // Subtle #00DD72 accent bar at the base of each letter block.
-                const trimMesh = new THREE.Mesh(
-                    new THREE.BoxGeometry(w * 0.85, 0.06, row.depth * 0.9),
-                    trimMaterial
-                )
-                trimMesh.position.y = -row.height * 0.5 + 0.03
-                group.add(trimMesh)
-
                 group.position.set(posX, posY, posZ)
+                group.quaternion.copy(rowQuat)
 
                 const added = this.game.objects.add(
                     { model: group, updateMaterials: false, castShadow: true, receiveShadow: true },
                     {
                         type: 'dynamic',
                         position: new THREE.Vector3(posX, posY, posZ),
-                        rotation: new THREE.Quaternion(),
-                        friction: 0.55,
-                        restitution: 0.08,
-                        linearDamping: 0.35,
-                        angularDamping: 0.35,
+                        rotation: rowQuat.clone(),
+                        friction: 0.65,
+                        restitution: 0.05,
+                        linearDamping: 0.4,
+                        angularDamping: 0.4,
                         sleeping: true,
                         colliders: [
-                            { shape: 'cuboid', parameters: [ w * 0.48, row.height * 0.5, row.depth * 0.5 ], mass: 0.55 }
+                            { shape: 'cuboid', parameters: [ w * 0.46, row.height * 0.49, row.depth * 0.48 ], mass: 0.65 }
                         ],
                         onCollision: (force, position) =>
                         {
@@ -158,7 +141,7 @@ export class LandingArea extends Area
                     added.physical.colliders[0].setContactForceEventThreshold(5)
                 }
 
-                cursorX += w + row.gap
+                cursor += w + row.gap
             }
         }
     }
@@ -385,6 +368,8 @@ export class LandingArea extends Area
         this.events.on('boundingIn', () =>
         {
             this.game.achievements.setProgress('areas', 'landing')
+            if(window.parent !== window)
+                window.parent.postMessage({ type: 'folio-zone-enter', zone: 'landing' }, window.location.origin)
         })
         this.events.on('boundingOut', () =>
         {

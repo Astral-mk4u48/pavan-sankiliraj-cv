@@ -1262,6 +1262,8 @@ export class ProjectsArea extends Area
         this.events.on('boundingIn', () =>
         {
             this.game.achievements.setProgress('areas', 'projects')
+            if(window.parent !== window)
+                window.parent.postMessage({ type: 'folio-zone-enter', zone: 'projects' }, window.location.origin)
         })
     }
 

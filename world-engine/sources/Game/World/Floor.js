@@ -44,8 +44,8 @@ export class Floor
 
         // Terrain data
         const terrainData = this.game.terrain.terrainNode(positionWorld.xz)
-        const slabHighColor = uniform(color('#636E82'))
-        const slabLowColor = uniform(color('#2B313F'))
+        const slabHighColor = uniform(color('#CFC3B8'))
+        const slabLowColor = uniform(color('#8C7E76'))
         const slabTextureFrequency = uniform(0.175)
         const slabNoiseFrequency = uniform(0.03)
         const colorNode = Fn(() =>

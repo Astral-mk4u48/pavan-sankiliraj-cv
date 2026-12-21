@@ -43,9 +43,9 @@ export class Terrain
         const context = canvas.getContext('2d')
 
         this.colors = [
-            { stop: 0.1, value: '#4B5568' },
-            { stop: 0.3, value: '#237A82' },
-            { stop: 0.9, value: '#0A223B' },
+            { stop: 0.1, value: '#C9A98D' },
+            { stop: 0.3, value: '#42A8A8' },
+            { stop: 0.9, value: '#1E4E79' },
         ]
 
         const update = () =>
@@ -82,7 +82,7 @@ export class Terrain
 
     setNodes()
     {
-        this.grassColorUniform = uniform(color('#2E7D60'))
+        this.grassColorUniform = uniform(color('#4FA06A'))
         this.tracksDelta = uniform(vec2(0))
 
         const worldPositionToUvNode = Fn(([position]) =>

@@ -1,19 +1,21 @@
 import * as THREE from 'three/webgpu'
+import gsap from 'gsap'
 import { Cycles } from './Cycles.js'
 
 const presets = {
-    day:   { revealColor: new THREE.Color('#00DD72'), revealIntensity: 8, electricField: 0, temperature: 5, lightColor: new THREE.Color('#DCEBFF'), lightIntensity: 1.25, shadowColor: new THREE.Color('#2B4C7E'), fogColorA: new THREE.Color('#5F89A8'), fogColorB: new THREE.Color('#9DBDD4'), fogNearRatio: 0.315, fogFarRatio: 1.25 },
-    dusk:  { revealColor: new THREE.Color('#00DD72'), revealIntensity: 6.5, electricField: 0.25, temperature: 0, lightColor: new THREE.Color('#FFC48C'), lightIntensity: 1.35, shadowColor: new THREE.Color('#1E2E5C'), fogColorA: new THREE.Color('#172740'), fogColorB: new THREE.Color('#2E4563'), fogNearRatio: 0.05, fogFarRatio: 1.25 },
-    night: { revealColor: new THREE.Color('#00DD72'), revealIntensity: 8, electricField: 1, temperature: -4, lightColor: new THREE.Color('#6C9CFF'), lightIntensity: 3.0, shadowColor: new THREE.Color('#0E1A3B'), fogColorA: new THREE.Color('#0B162B'), fogColorB: new THREE.Color('#132642'), fogNearRatio: -0.65, fogFarRatio: 1.05 },
-    dawn:  { revealColor: new THREE.Color('#00DD72'), revealIntensity: 5.5, electricField: 0.25, temperature: 2, lightColor: new THREE.Color('#FFB87A'), lightIntensity: 1.3, shadowColor: new THREE.Color('#2C3A66'), fogColorA: new THREE.Color('#263C59'), fogColorB: new THREE.Color('#7C5A58'), fogNearRatio: 0.25, fogFarRatio: 1.25 },
+    roseDusk:    { revealColor: new THREE.Color('#00DD72'), revealIntensity: 6.5, electricField: 0.2,  temperature: 3,  lightColor: new THREE.Color('#FFD4C4'), lightIntensity: 1.42, shadowColor: new THREE.Color('#7E63DC'), fogColorA: new THREE.Color('#E87BA6'), fogColorB: new THREE.Color('#5E4FA2'), fogNearRatio: 0.16, fogFarRatio: 1.32 },
+    goldenDay:   { revealColor: new THREE.Color('#00DD72'), revealIntensity: 6.0, electricField: 0.0,  temperature: 6,  lightColor: new THREE.Color('#FFF0D4'), lightIntensity: 1.36, shadowColor: new THREE.Color('#6F94E8'), fogColorA: new THREE.Color('#6CC4E0'), fogColorB: new THREE.Color('#F2B990'), fogNearRatio: 0.28, fogFarRatio: 1.35 },
+    midnightLab: { revealColor: new THREE.Color('#00DD72'), revealIntensity: 8.0, electricField: 0.6,  temperature: -2, lightColor: new THREE.Color('#C4DCFF'), lightIntensity: 1.68, shadowColor: new THREE.Color('#4E68C9'), fogColorA: new THREE.Color('#1D355E'), fogColorB: new THREE.Color('#3B2D70'), fogNearRatio: -0.25, fogFarRatio: 1.2 },
 }
 
 export class DayCycles extends Cycles
 {
     constructor()
     {
-        const forcedProgress = import.meta.env.VITE_DAY_CYCLE_PROGRESS ? parseFloat(import.meta.env.VITE_DAY_CYCLE_PROGRESS) : 0.26
-        super('🕜 Day Cycles', 4 * 60, forcedProgress, false)
+        // Hold steady on our curated radiant Rose Dusk mood by default; users can switch live.
+        super('🕜 Day Cycles', 4 * 60, 0.25, true)
+        this.currentAtmosphere = 'roseDusk'
+        this.setAtmosphere('roseDusk', 0)
     }
 
     get presets()
@@ -21,9 +23,60 @@ export class DayCycles extends Cycles
         return presets
     }
 
+    setAtmosphere(name = 'roseDusk', duration = 0.85)
+    {
+        const preset = presets[name] || presets.roseDusk
+        this.currentAtmosphere = presets[name] ? name : 'roseDusk'
+        const targetProgress = this.currentAtmosphere === 'midnightLab' ? 0.5 : (this.currentAtmosphere === 'goldenDay' ? 0.08 : 0.25)
+
+        if(duration === 0 || this.override.strength < 1)
+        {
+            this.override.start({
+                revealColor: preset.revealColor.clone(),
+                revealIntensity: preset.revealIntensity,
+                electricField: preset.electricField,
+                temperature: preset.temperature,
+                lightColor: preset.lightColor.clone(),
+                lightIntensity: preset.lightIntensity,
+                shadowColor: preset.shadowColor.clone(),
+                fogColorA: preset.fogColorA.clone(),
+                fogColorB: preset.fogColorB.clone(),
+                fogNearRatio: preset.fogNearRatio,
+                fogFarRatio: preset.fogFarRatio,
+                progress: targetProgress,
+            }, duration)
+        }
+        else
+        {
+            // Smoothly lerp existing override values instead of snapping when already at strength 1.
+            for(const key of [ 'revealColor', 'lightColor', 'shadowColor', 'fogColorA', 'fogColorB' ])
+            {
+                const prop = this.properties[key]
+                if(!prop)
+                    continue
+                if(!prop.overrideValue)
+                    prop.overrideValue = prop.value.clone()
+                const target = preset[key]
+                gsap.to(prop.overrideValue, { r: target.r, g: target.g, b: target.b, duration, ease: 'power2.inOut', overwrite: true })
+            }
+            for(const key of [ 'revealIntensity', 'electricField', 'temperature', 'lightIntensity', 'fogNearRatio', 'fogFarRatio' ])
+            {
+                const prop = this.properties[key]
+                if(!prop)
+                    continue
+                if(prop.overrideValue === null)
+                    prop.overrideValue = prop.value
+                gsap.to(prop, { overrideValue: preset[key], duration, ease: 'power2.inOut', overwrite: true })
+            }
+            gsap.to(this.override, { progress: targetProgress, duration, ease: 'power2.inOut', overwrite: true })
+        }
+
+        if(this.game.map?.texture?.update)
+            this.game.map.texture.update()
+    }
+
     getKeyframesDescriptions()
     {
-        // Debug
         if(this.game.debug.active)
         {
             this.debugPanel.addBinding(this, 'duration', { min: 1, max: 60 * 10, step: 1 })
@@ -33,7 +86,7 @@ export class DayCycles extends Cycles
                 const preset = presets[presetKey]
                 const presetsDebugPanel = this.debugPanel.addFolder({
                     title: presetKey,
-                    expanded: true,
+                    expanded: false,
                 })
 
                 this.game.debug.addThreeColorBinding(presetsDebugPanel, preset.revealColor, 'revealColor')
@@ -50,13 +103,12 @@ export class DayCycles extends Cycles
 
         return [
             [
-                { properties: presets.day, stop: 0.0 }, // day
-                { properties: presets.day, stop: 0.15 }, // day
-                { properties: presets.dusk, stop: 0.25 }, // Dusk
-                { properties: presets.night, stop: 0.35 }, // Night
-                { properties: presets.night, stop: 0.6 }, // Night
-                { properties: presets.dawn, stop: 0.8 }, // Dawn
-                { properties: presets.day, stop: 0.9 }, // day
+                { properties: presets.goldenDay, stop: 0.0 },
+                { properties: presets.goldenDay, stop: 0.14 },
+                { properties: presets.roseDusk, stop: 0.25 },
+                { properties: presets.midnightLab, stop: 0.45 },
+                { properties: presets.midnightLab, stop: 0.65 },
+                { properties: presets.roseDusk, stop: 0.85 },
             ]
         ]
     }
@@ -64,8 +116,8 @@ export class DayCycles extends Cycles
     getIntervalDescriptions()
     {
         return [
-            { name: 'night', start: 0.25, end: 0.7 },
-            { name: 'deepNight', start: 0.35, end: 0.6 },
+            { name: 'night', start: 0.28, end: 0.72 },
+            { name: 'deepNight', start: 0.40, end: 0.65 },
         ]
     }
 }
