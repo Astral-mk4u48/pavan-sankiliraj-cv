@@ -10,7 +10,7 @@ import {
   type RapierRigidBody,
 } from "@react-three/rapier";
 import * as THREE from "three";
-import { useWorld } from "./worldState";
+import { isGroundBody, useWorld } from "./worldState";
 
 const SPAWN_POS: [number, number, number] = [0, 1.2, 0];
 const MAX_FORWARD_SPEED = 18;
@@ -37,7 +37,7 @@ export function RoverVehicle() {
   const steerAngleRef = useRef(0);
   const isBrakingRef = useRef(false);
 
-  const { keysRef, touchRef, roverStateRef, registerReset } = useWorld();
+  const { keysRef, touchRef, roverStateRef, soundRef, registerReset } = useWorld();
   const { rapier, world } = useRapier();
 
   // Reuse scratch vectors across frames to avoid GC churn inside useFrame.
@@ -183,6 +183,7 @@ export function RoverVehicle() {
     roverStateRef.current.position.set(pos.x, pos.y, pos.z);
     roverStateRef.current.velocity.set(vel.x, vel.y, vel.z);
     roverStateRef.current.speed = absSpeed;
+    soundRef.current?.update(Math.min(absSpeed / MAX_FORWARD_SPEED, 1));
 
     // Wheel spin and front steering visuals.
     wheelAngleRef.current -= (signedSpeed * dt) / WHEEL_RADIUS;
@@ -249,6 +250,13 @@ export function RoverVehicle() {
       canSleep={false}
       ccd
       userData={{ kind: "rover" }}
+      onCollisionEnter={({ other }) => {
+        if (isGroundBody(other.rigidBody?.userData)) return;
+        const speed = roverStateRef.current.speed;
+        if (speed > 0.6) {
+          soundRef.current?.thud(Math.min(speed / 14, 1));
+        }
+      }}
     >
       <CuboidCollider
         args={[0.85, 0.25, 1.4]}

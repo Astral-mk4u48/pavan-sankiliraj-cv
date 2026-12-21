@@ -13,7 +13,13 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Grid, Text } from "@react-three/drei";
 import { CuboidCollider, Physics, RigidBody } from "@react-three/rapier";
 import * as THREE from "three";
+import { createSoundEngine } from "@/lib/sound";
+import { ContactPlaza } from "./ContactPlaza";
+import { PhysicsSandbox } from "./PhysicsSandbox";
+import { ProjectModal } from "./ProjectModal";
+import { ProjectsBoulevard } from "./ProjectsBoulevard";
 import { RoverVehicle } from "./RoverVehicle";
+import { ServerTower } from "./ServerTower";
 import { WorldHud } from "./WorldHud";
 import {
   WorldContext,
@@ -168,7 +174,11 @@ function GroundArrow({
 
   return (
     <group position={position}>
-      <mesh geometry={geometry} rotation={[0, rotationY, 0]} position={[0, 0.015, 0]}>
+      <mesh
+        geometry={geometry}
+        rotation={[0, rotationY, 0]}
+        position={[0, 0.015, 0]}
+      >
         <meshBasicMaterial color="#6B7280" />
       </mesh>
       <group rotation={[0, Math.PI / 4, 0]} position={[0, 0.02, 0]}>
@@ -260,6 +270,9 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
     return Boolean(canvas.getContext("webgl2"));
   });
   const [isReady, setIsReady] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [activeZone, setActiveZone] = useState<ActiveZone>(null);
+  const [dismissedKey, setDismissedKey] = useState<string | null>(null);
 
   const keysRef = useRef<KeyState>({
     forward: false,
@@ -277,6 +290,15 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
   const soundRef = useRef<SoundEngine | null>(null);
   const resetFnRef = useRef<(() => void) | null>(null);
 
+  useEffect(() => {
+    const engine = createSoundEngine();
+    soundRef.current = engine;
+    return () => {
+      engine.dispose();
+      soundRef.current = null;
+    };
+  }, []);
+
   const registerReset = useCallback((fn: () => void) => {
     resetFnRef.current = fn;
   }, []);
@@ -285,10 +307,32 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
     resetFnRef.current?.();
   }, []);
 
-  const setZone = useCallback((key: string, zone: ActiveZone) => {
-    void key;
-    void zone;
+  const toggleSound = useCallback(() => {
+    setSoundEnabled((current) => {
+      const next = !current;
+      soundRef.current?.setEnabled(next);
+      return next;
+    });
   }, []);
+
+  const setZone = useCallback((key: string, zone: ActiveZone) => {
+    if (zone) {
+      setActiveZone(zone);
+      setDismissedKey((prev) => (prev === key ? prev : null));
+    } else {
+      setActiveZone((current) => (current?.key === key ? null : current));
+      setDismissedKey((prev) => (prev === key ? null : prev));
+    }
+  }, []);
+
+  const visibleZone =
+    activeZone && activeZone.key !== dismissedKey ? activeZone : null;
+
+  const handleCloseModal = useCallback(() => {
+    if (activeZone) {
+      setDismissedKey(activeZone.key);
+    }
+  }, [activeZone]);
 
   const handleReady = useCallback(() => {
     setIsReady(true);
@@ -330,6 +374,7 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
       if (code === "KeyD" || code === "ArrowRight") keysRef.current.right = true;
       if (code === "Space") keysRef.current.brake = true;
       if (code === "KeyR" && !event.repeat) reset();
+      if (code === "KeyM" && !event.repeat) toggleSound();
     };
 
     const handleKeyUp = (event: KeyboardEvent) => {
@@ -350,7 +395,9 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
       window.removeEventListener("keyup", handleKeyUp);
       window.removeEventListener("blur", clearKeys);
     };
-  }, [onExit, reset]);
+  }, [onExit, reset, toggleSound]);
+
+  const activeZoneKey = activeZone?.key ?? null;
 
   const contextValue = useMemo(
     () => ({
@@ -361,9 +408,9 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
       registerReset,
       reset,
       setZone,
-      activeZoneKey: null,
+      activeZoneKey,
     }),
-    [registerReset, reset, setZone],
+    [activeZoneKey, registerReset, reset, setZone],
   );
 
   if (!hasWebGL2) {
@@ -396,12 +443,25 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
               <Ready onReady={handleReady} />
               <StudioFloor />
               <CrossroadsSpawn />
+              <ProjectsBoulevard />
+              <PhysicsSandbox />
+              <ServerTower />
+              <ContactPlaza />
               <RoverVehicle />
             </Physics>
           </Canvas>
         </WorldContext.Provider>
 
-        <WorldHud onExit={onExit} onReset={reset} touchRef={touchRef} />
+        <WorldHud
+          onExit={onExit}
+          onReset={reset}
+          soundEnabled={soundEnabled}
+          onToggleSound={toggleSound}
+          modalOpen={Boolean(visibleZone)}
+          touchRef={touchRef}
+        />
+
+        <ProjectModal zone={visibleZone} onClose={handleCloseModal} />
 
         {!isReady ? (
           <div className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center bg-world">
