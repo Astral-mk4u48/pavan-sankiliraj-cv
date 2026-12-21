@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+:root {
+  --bg-page: #F8F9FA;
+  --bg-surface: #FFFFFF;
+  --bg-world: #F4F5F7;
+  --ink-primary: #111827;
+  --ink-secondary: #4B5563;
+  --ink-muted: #6B7280;
+  --border-subtle: #E5E7EB;
+  --accent: #0F4C81;
+  --accent-hover: #0B3A63;
+  --shadow-tint: rgba(15, 23, 42, 0.06);
+}
+
+@theme inline {
+  --color-page: var(--bg-page);
+  --color-surface: var(--bg-surface);
+  --color-world: var(--bg-world);
+  --color-ink: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-rule: var(--border-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --font-sans: var(--font-urbanist);
+  --font-mono: var(--font-jetbrains);
+}
+
+html {
+  background-color: var(--bg-page);
+  color: var(--ink-primary);
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--ink-primary);
+}
+
+h1 {
+  letter-spacing: -0.03em;
+}
+
+h2 {
+  letter-spacing: -0.02em;
+}
+
+:focus-visible {
+  outline: 2px solid #0F4C81;
+  outline-offset: 2px;
+}
+
+[id] {
+  scroll-margin-top: 5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
