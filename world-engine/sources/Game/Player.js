@@ -238,7 +238,7 @@ export class Player
             { name: 'honk',                  categories: [ 'wandering', 'racing', 'cinematic' ], keys: [ 'Keyboard.KeyH', 'Gamepad.l3' ] },
         ])
 
-        // Respawn
+        // Respawn / in-place flip
         this.game.inputs.events.on('respawn', (action) =>
         {
             if(this.state !== Player.STATE_DEFAULT)
@@ -246,7 +246,10 @@ export class Player
 
             if(action.active)
             {
-                this.respawn()
+                if(this.game.physicalVehicle.upsideDown.active || this.game.physicalVehicle.stuck.active)
+                    this.flipUprightInPlace()
+                else
+                    this.respawn()
             }
         })
 
@@ -345,14 +348,49 @@ export class Player
     setUnstuck()
     {
         this.unstuck = {}
-        this.unstuck.duration = 3
+        this.unstuck.duration = 1.5
         this.unstuck.delay = null
+        this.unstuck.toastShown = false
+
+        const showFlipToast = () =>
+        {
+            if(this.unstuck.toastShown)
+                return
+            this.unstuck.toastShown = true
+            if(window.parent !== window)
+            {
+                window.parent.postMessage({
+                    type: 'folio-toast',
+                    id: 'flip-assist',
+                    title: 'Rover flipped',
+                    message: 'Press R to flip upright',
+                    action: 'flip',
+                }, window.location.origin)
+            }
+        }
+
+        const dismissFlipToast = () =>
+        {
+            if(!this.unstuck.toastShown)
+                return
+            this.unstuck.toastShown = false
+            if(window.parent !== window)
+            {
+                window.parent.postMessage({
+                    type: 'folio-toast-dismiss',
+                    id: 'flip-assist',
+                }, window.location.origin)
+            }
+        }
 
         this.game.physicalVehicle.events.on('rightSideUp', () =>
         {
-            // Reset delay
             if(this.unstuck.delay)
+            {
                 this.unstuck.delay.kill()
+                this.unstuck.delay = null
+            }
+            dismissFlipToast()
         })
 
         const waitAndTest = () =>
@@ -364,31 +402,20 @@ export class Player
                 if(this.state !== Player.STATE_DEFAULT)
                     return
 
-                // Still upside down => Flip back
+                // Still upside down => notify the user so they can flip cleanly in place
                 if(this.game.physicalVehicle.upsideDown.active)
                 {
-                    this.game.physicalVehicle.flip.jump()
-                    
-                    // Sound
-                    this.sounds.suspensions.play(4)
-
-                    // Achievement
-                    if(this.game.physicalVehicle.upsideDown.ratio > 0.75)
-                        this.game.achievements.setProgress('upsideDown', 1)
-
-                    // Again in case it didn't work
+                    showFlipToast()
                     waitAndTest()
                 }
             })
         }
 
-        this.game.physicalVehicle.events.on('upsideDown', (ratio) =>
+        this.game.physicalVehicle.events.on('upsideDown', () =>
         {
-            // Reset delay
             if(this.unstuck.delay)
                 this.unstuck.delay.kill()
 
-            // Wait a moment
             waitAndTest()
         })
 
@@ -405,7 +432,10 @@ export class Player
         this.game.inputs.interactiveButtons.events.on('unstuck', () =>
         {
             this.game.inputs.interactiveButtons.removeItems(['unstuck'])
-            this.respawn()
+            if(this.game.physicalVehicle.upsideDown.active)
+                this.flipUprightInPlace()
+            else
+                this.respawn()
         })
     }
 
@@ -466,25 +496,96 @@ export class Player
         }, 1000)
     }
 
+    flipUprightInPlace()
+    {
+        const pv = this.game.physicalVehicle
+        const body = pv?.chassis?.physical?.body
+        if(!pv || !body)
+            return
+
+        const pos = pv.position.clone()
+        pos.y = Math.max(pos.y, 0.2) + 1.4
+
+        pv.moveTo(pos, pv.yRotation || 0)
+        body.setLinvel({ x: 0, y: 0, z: 0 }, true)
+        body.setAngvel({ x: 0, y: 0, z: 0 }, true)
+        pv.upsideDown.active = false
+        pv.events.trigger('rightSideUp')
+        this.sounds.suspensions.play(4)
+
+        if(this.unstuck)
+        {
+            if(this.unstuck.delay)
+            {
+                this.unstuck.delay.kill()
+                this.unstuck.delay = null
+            }
+            this.unstuck.toastShown = false
+        }
+
+        if(window.parent !== window)
+            window.parent.postMessage({ type: 'folio-toast-dismiss', id: 'flip-assist' }, window.location.origin)
+
+        this.state = Player.STATE_DEFAULT
+    }
+
     respawn(respawnName = null, callback = null)
     {
-        this.game.overlay.show(() =>
+        let finished = false
+        const failSafe = setTimeout(() =>
         {
-            if(typeof callback === 'function')
-                callback()
+            if(!finished)
+            {
+                finished = true
+                this.state = Player.STATE_DEFAULT
+                this.game.overlay?.hide()
+            }
+        }, 2800)
 
-            // Find respawn
-            let respawn = respawnName ? this.game.respawns.getByName(respawnName) : this.game.respawns.getClosest(this.position)
+        const runTeleport = () =>
+        {
+            if(finished)
+                return
+            finished = true
+            clearTimeout(failSafe)
 
-            // Update physical vehicle
-            this.game.physicalVehicle.moveTo(
-                respawn.position,
-                respawn.rotation
-            )
-            
-            this.state = Player.STATE_DEFAULT
-            this.game.overlay.hide()
-        })
+            try
+            {
+                if(typeof callback === 'function')
+                    callback()
+
+                // Find respawn safely
+                const respawn = (respawnName ? this.game.respawns.getByName(respawnName) : this.game.respawns.getClosest(this.position))
+                    || this.game.respawns.getDefault()
+
+                if(respawn)
+                {
+                    const safePos = respawn.position.clone()
+                    safePos.y = Math.max(safePos.y, 1.8)
+                    this.game.physicalVehicle.moveTo(safePos, respawn.rotation)
+                    const body = this.game.physicalVehicle.chassis?.physical?.body
+                    if(body)
+                    {
+                        body.setLinvel({ x: 0, y: 0, z: 0 }, true)
+                        body.setAngvel({ x: 0, y: 0, z: 0 }, true)
+                    }
+                }
+            }
+            catch(error)
+            {
+                console.error('[Player] respawn error:', error)
+            }
+            finally
+            {
+                this.state = Player.STATE_DEFAULT
+                this.game.overlay?.hide()
+            }
+        }
+
+        if(this.game.overlay)
+            this.game.overlay.show(runTeleport)
+        else
+            runTeleport()
     }
 
     die()

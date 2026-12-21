@@ -8,19 +8,13 @@ import { WaterSurface } from './WaterSurface.js'
 import { Areas } from './Areas/Areas.js'
 import { WindLines } from './WindLines.js'
 import { Leaves } from './Leaves.js'
-import { Lightnings } from './Lightnings.js'
-import { Snow } from './Snow.js'
-import { Whispers } from './Whispers.js'
 import { VisualVehicle } from './VisualVehicle.js'
-import { VisualTornado } from './VisualTornado.js'
 import { Flowers } from './Flowers.js'
 import { Bricks } from './Bricks.js'
 import { Trees } from './Trees.js'
 import { Bushes } from './Bushes.js'
 import { MeshDefaultMaterial } from '../Materials/MeshDefaultMaterial.js'
-import { Fireballs } from './Fireballs.js'
 import { ExplosiveCrates } from './ExplosiveCrates.js'
-import { RainLines } from './RainLines.js'
 import { Confetti } from './Confetti.js'
 import { Intro } from './Intro.js'
 import { PoleLights } from './PoleLights.js'
@@ -60,15 +54,11 @@ export class World
             this.windLines = new WindLines()
             this.confetti = new Confetti()
             this.leaves = new Leaves()
-            this.rain = new RainLines()
-            this.lightnings = new Lightnings()
-            this.fireballs = new Fireballs()
-            this.snow = new Snow()
-            this.visualTornado = new VisualTornado()
+            // Unused cataclysm/weather emitters disabled for frame-rate stability.
             this.bushes = new Bushes()
-            this.birchTrees = new Trees('Birch Tree', this.game.resources.birchTreesVisualModel.scene, this.game.resources.birchTreesReferencesModel.scene.children, '#C82333', '#E64958')
-            this.oakTrees = new Trees('Oak Tree', this.game.resources.oakTreesVisualModel.scene, this.game.resources.oakTreesReferencesModel.scene.children, '#1F6E54', '#389B79')
-            this.cherryTrees = new Trees('Cherry Tree', this.game.resources.cherryTreesVisualModel.scene, this.game.resources.cherryTreesReferencesModel.scene.children, '#2F618A', '#5B92BF')
+            this.birchTrees = new Trees('Birch Tree', this.game.resources.birchTreesVisualModel.scene, this.game.resources.birchTreesReferencesModel.scene.children, '#E8565C', '#FF8C7A')
+            this.oakTrees = new Trees('Oak Tree', this.game.resources.oakTreesVisualModel.scene, this.game.resources.oakTreesReferencesModel.scene.children, '#5CA85F', '#94C96A')
+            this.cherryTrees = new Trees('Cherry Tree', this.game.resources.cherryTreesVisualModel.scene, this.game.resources.cherryTreesReferencesModel.scene.children, '#FF7EA5', '#FFB3C8')
             this.flowers = new Flowers()
             this.bricks = new Bricks()
             this.fences = new Fences()

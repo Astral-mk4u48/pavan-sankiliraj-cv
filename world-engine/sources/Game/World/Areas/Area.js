@@ -25,7 +25,20 @@ export class Area
                 this.frustum.test()
                 
             if(typeof this.update === 'function' && (!this.frustum || this.frustum.isIn))
-                this.update()
+            {
+                try
+                {
+                    this.update()
+                }
+                catch(error)
+                {
+                    if(!this._updateErrorLogged)
+                    {
+                        this._updateErrorLogged = true
+                        console.error(`[Area:${this.model?.name || 'unknown'}] update failed:`, error)
+                    }
+                }
+            }
         }, 10)
     }
 

@@ -67,6 +67,19 @@ export class Rendering
         // Make the renderer control the ticker
         this.renderer.setAnimationLoop((elapsedTime) => { this.game.ticker.update(elapsedTime) })
 
+        // Surface WebGL context loss/recovery to the parent shell so the screen never stalls blank.
+        this.game.canvasElement.addEventListener('webglcontextlost', (event) =>
+        {
+            event.preventDefault()
+            if(window.parent !== window)
+                window.parent.postMessage({ type: 'folio-context-lost' }, window.location.origin)
+        }, false)
+        this.game.canvasElement.addEventListener('webglcontextrestored', () =>
+        {
+            if(window.parent !== window)
+                window.parent.postMessage({ type: 'folio-context-restored' }, window.location.origin)
+        }, false)
+
         return this.renderer
             .init()
     }

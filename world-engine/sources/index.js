@@ -65,6 +65,33 @@ window.addEventListener('message', (event) =>
 
         window.focus()
     }
+    else if(data.type === 'folio-flip-upright')
+    {
+        if(game.player)
+            game.player.flipUprightInPlace()
+        window.focus()
+    }
+    else if(data.type === 'folio-set-atmosphere' && typeof data.preset === 'string')
+    {
+        if(game.dayCycles?.setAtmosphere)
+            game.dayCycles.setAtmosphere(data.preset)
+        window.focus()
+    }
+    else if(data.type === 'folio-set-paint' && typeof data.preset === 'string')
+    {
+        if(game.world?.visualVehicle?.setPaintPreset)
+            game.world.visualVehicle.setPaintPreset(data.preset)
+        window.focus()
+    }
+    else if(data.type === 'folio-open-map')
+    {
+        if(game.reveal && game.reveal.step < 1)
+            game.reveal.startExperience()
+        if(game.menu?.state === 1)
+            game.menu.close()
+        if(game.modals)
+            game.modals.open('map')
+    }
     else if(data.type === 'folio-set-muted')
     {
         if(game.audio?.mute)

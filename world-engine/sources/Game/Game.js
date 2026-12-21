@@ -30,7 +30,6 @@ import { PhysicsVehicle } from './Physics/PhysicsVehicle.js'
 import { PhysicsWireframe } from './Physics/PhysicsWireframe.js'
 import { Zones } from './Zones.js'
 import { Overlay } from './Overlay.js'
-import { Tornado } from './Tornado.js'
 import { InteractivePoints } from './InteractivePoints.js'
 import { Respawns } from './Respawns.js'
 import { Audio } from './Audio.js'
@@ -192,7 +191,6 @@ export class Game
         this.interactivePoints = new InteractivePoints()
         this.konamiCode = new KonamiCode()
         this.achievements = new Achievements()
-        this.tornado = new Tornado()
         this.map = new Map()
         this.title = new Title()
         // this.monitoring = new Monitoring()
@@ -241,15 +239,6 @@ export class Game
             // Toilet
             if(this.world.areas.toilet)
                 this.world.areas.toilet.cabin.down = false
-
-            // Social
-            if(this.world.areas.social)
-            {
-                if(this.world.areas.social.statue)
-                    this.world.areas.social.statue.down = false
-                if(this.world.areas.social.fans)
-                    this.world.areas.social.fans.instancedGroup.needsUpdate = true
-            }
             
             // Benches
             if(this.world.benches)
