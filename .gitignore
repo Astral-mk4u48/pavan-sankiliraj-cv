@@ -37,6 +37,10 @@ yarn-error.log*
 # vercel
 .vercel
 
+# built 3d world & engine deps
+/public/world/
+/world-engine/node_modules/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

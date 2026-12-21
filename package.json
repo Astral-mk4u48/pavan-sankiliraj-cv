@@ -4,9 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run build:world && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "build:world": "[ -d world-engine/node_modules ] || npm --prefix world-engine install --no-audit --no-fund; npm --prefix world-engine run build"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

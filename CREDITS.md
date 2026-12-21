@@ -1,17 +1,20 @@
 # Credits & Third-Party Attribution
 
-The interactive 3D studio in Section 2 (`src/components/world/`) is inspired by and structurally adapted from Bruno Simon's open-source [`folio-2025`](https://github.com/brunosimon/folio-2025) project. All geometry, materials, shaders/lighting setups, UI overlays, physics tuning, and audio synthesis in this repository were written from scratch in React Three Fiber, `@react-three/rapier`, and the Web Audio API, and heavily restyled into the obsidian/crimson/`#00DD72` identity of `pavan-sankiliraj.cv`.
+## 3D World Engine & Base Assets (`world-engine/`)
 
-No binary assets, 3D models, textures, fonts, or audio files were copied from `folio-2025/static/`.
+The interactive 3D studio embedded in Section 2 (`world-engine/`, compiled to `public/world/`) is built from Bruno Simon's open-source [`folio-2025`](https://github.com/brunosimon/folio-2025) repository under the MIT License.
 
-## What Was Adapted & Transformed
+### Customizations & Stripped Components (Step 1)
 
-- **Twilight diorama framing & entry flow:** Adapted the close landing-pad camera framing, coordinate floor grid, prop clusters (bench, lampposts, stylized low-poly trees, grass tufts), and `"CLICK TO START"` camera pull-out into driving. Restyled with an obsidian/charcoal studio palette (`#11131A` / `#141720`), warm amber lanterns (`#FFB347`), giant `"PAVAN SANKILIRAJ"` block lettering, and matte black / crimson (`#DC2626`) / `#00DD72` hardware accents.
-- **Stylized off-road vehicle feel:** Adapted the chunky arcade off-road stance, front-wheel steering visual response, body pitch/roll suspension feedback, and rear dust/skid particle cue using procedural R3F meshes and Rapier impulse physics.
-- **HUD affordance:** Adapted the compact top-right square control buttons into a collapsible side-docked drawer combining `Back to Editorial CV`, quick-jump waypoints, `About & Stack` (pulled from `src/data/portfolio.ts`), controls, and this attribution link.
-- **Removed features:** Removed the leaderboard, multiplayer chat/speech bubbles, and unrelated mini-games. Replaced all world content with zones generated directly from `src/data/portfolio.ts`.
+- Built standalone via Vite (`base: './'`) into `public/world/` and mounted lazily inside Next.js via `next/dynamic(..., { ssr: false })` only when the user clicks **Drive** or **Drive my portfolio**.
+- Disabled the WebSocket multiplayer client (`world-engine/sources/Game/Server.js` converted to an offline no-op).
+- Disabled live multiplayer chat bubbles (`Whispers` removed from `World.js` startup).
+- Hidden the `circuit` leaderboard and `whispers` menu tabs in `world-engine/sources/index.html`.
+- Replaced Bruno Simon's personal links, Discord links, bio, and metadata in `sources/data/social.js`, `sources/data/consoleLog.js`, and `sources/index.html` with Pavan Sankiliraj's links (`me@pavan-sankiliraj.cv`, `@Astral-mk4u48`).
+- Excluded `resources/` (Blender source files) and the three 44MB uncompressed `.wav` music masters from `static/sounds/musics/` (keeping only the compressed `.mp3` tracks loaded by `Audio.js`).
+- Added an `Escape` → `window.parent.postMessage` bridge to return cleanly to the Editorial CV.
 
-## Upstream License (`brunosimon/folio-2025`)
+### Upstream License (`brunosimon/folio-2025`)
 
 ```text
 MIT License
@@ -36,3 +39,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Music Attribution (`world-engine/static/sounds/musics/`)
+
+The `.mp3` music tracks (`Baguira.mp3`, `Boy.mp3`, `Sudo.mp3`) were composed by **Kounine** ([Linktree](https://linktr.ee/Kounine)) for `folio-2025` and released under the **CC0 1.0 Universal (Public Domain Dedication)** license per `world-engine/static/sounds/musics/license.md`.
