@@ -130,7 +130,7 @@ export class Map
         this.texture = {}
         this.texture.element = this.element.querySelector('.js-texture')
         this.texture.previousKey = null
-        this.texture.cache = new Map()
+        this.texture.cache = Object.create(null)
 
         this.texture.element.addEventListener('load', () =>
         {
@@ -265,11 +265,11 @@ export class Map
             if(key === this.texture.previousKey)
                 return
 
-            let url = this.texture.cache.get(key)
+            let url = this.texture.cache[key]
             if(!url)
             {
                 url = drawMap(key)
-                this.texture.cache.set(key, url)
+                this.texture.cache[key] = url
             }
 
             this.texture.previousKey = key

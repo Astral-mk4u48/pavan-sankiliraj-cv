@@ -37,14 +37,37 @@ export class SocialArea extends Area
             for(const item of items)
             {
                 const obj = item.userData?.object
-                if(obj?.physical?.body)
+                if(obj?.physical)
                 {
-                    try { this.game.physics.world.removeRigidBody(obj.physical.body) } catch { /* ignore */ }
+                    if(obj.physical.body)
+                    {
+                        try { this.game.physics.world.removeRigidBody(obj.physical.body) } catch { /* ignore */ }
+                    }
+                    const physIdx = this.game.physics.physicals.indexOf(obj.physical)
+                    if(physIdx !== -1)
+                        this.game.physics.physicals.splice(physIdx, 1)
                     obj.physical.enabled = false
                 }
-                if(obj?.visual?.object3D)
-                    obj.visual.object3D.visible = false
+
+                if(obj)
+                {
+                    for(const [ listKey, val ] of this.game.objects.list.entries())
+                    {
+                        if(val === obj)
+                            this.game.objects.list.delete(listKey)
+                    }
+                    if(obj.visual?.object3D)
+                    {
+                        const hideIdx = this.objects.hideable.indexOf(obj.visual.object3D)
+                        if(hideIdx !== -1)
+                            this.objects.hideable.splice(hideIdx, 1)
+                        obj.visual.object3D.visible = false
+                        obj.visual.object3D.removeFromParent()
+                    }
+                }
+
                 item.visible = false
+                item.removeFromParent()
             }
         }
     }
