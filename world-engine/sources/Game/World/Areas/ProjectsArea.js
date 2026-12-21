@@ -8,6 +8,7 @@ import { add, color, float, Fn, If, luminance, mix, mul, normalWorld, positionGe
 import { Inputs } from '../../Inputs/Inputs.js'
 import { MeshDefaultMaterial } from '../../Materials/MeshDefaultMaterial.js'
 import { Area } from './Area.js'
+import { createProjectCardTexture } from '../../CanvasCardTexture.js'
 
 export class ProjectsArea extends Area
 {
@@ -410,6 +411,16 @@ export class ProjectsArea extends Area
             })()
             
             this.images.mesh.material = this.images.material
+
+            this.game.rayCursor.addIntersect({
+                active: true,
+                shape: this.images.mesh,
+                onClick: () =>
+                {
+                    if(this.state === ProjectsArea.STATE_OPEN)
+                        this.url.open()
+                }
+            })
         }
 
         // Load ended
@@ -465,43 +476,26 @@ export class ProjectsArea extends Area
             const resource = this.images.getResourceAndLoad(key)
         }
 
-        // Get resource and load
+        // Generate procedural card texture straight from portfolio.ts (zero external .ktx fetches).
         this.images.getResourceAndLoad = (key) =>
         {
-            const path = `projects/images/${key}`
-            
-            // Try to retrieve resource
             let resource = this.images.resources.get(key)
 
-            // Resource not found => Create
             if(!resource)
             {
-                resource = {}
-                resource.loaded = false
-
-                const loader = this.game.resourcesLoader.getLoader('textureKtx')
-
-                loader.load(
-                    path,
-                    (loadedTexture) =>
-                    {
-                        resource.texture = loadedTexture
-                        resource.colorSpace = THREE.SRGBColorSpace
-                        resource.flipY = false
-                        resource.magFilter = THREE.LinearFilter
-                        resource.minFilter = THREE.LinearFilter
-                        resource.generateMipmaps = false
-
-                        resource.loaded = true
-                        
-                        this.images.loadEnded(key)
-                    }
-                )
-
-                // Save
+                const project = projectsData.find((p) => p.slug === key) || projectsData[0]
+                const canvasTexture = createProjectCardTexture(project, false)
+                resource = {
+                    loaded: true,
+                    texture: canvasTexture,
+                }
                 this.images.resources.set(key, resource)
-            }
 
+                queueMicrotask(() =>
+                {
+                    this.images.loadEnded(key)
+                })
+            }
 
             return resource
         }
@@ -1027,10 +1021,14 @@ export class ProjectsArea extends Area
             } })
         }
 
-        // Open
+        // Open project dossier modal inside the Next.js parent frame.
         this.url.open = () =>
         {
-            if(this.navigation.current.url)
+            if(window.parent !== window && this.navigation.current?.slug)
+            {
+                window.parent.postMessage({ type: 'folio-open-project', slug: this.navigation.current.slug }, window.location.origin)
+            }
+            else if(this.navigation.current?.url)
             {
                 window.open(this.navigation.current.url, '_blank')
             }
@@ -1065,39 +1063,13 @@ export class ProjectsArea extends Area
 
         this.distinctions.update = () =>
         {
-            if(this.distinctions.status === 'hiding')
-                return
-
-            this.distinctions.status = 'hiding'
-            let i = 0
             for(const name of this.distinctions.names)
             {
                 const item = this.distinctions.items[name]
-
-                gsap.to(item.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.5, delay: 0.1 * i, ease: 'power2.in', overwrite: true })
-                i++
+                if(item)
+                    item.visible = false
             }
-
-            gsap.delayedCall(1, () =>
-            {
-                this.distinctions.status = 'visible'
-
-                let i = 0
-                const positions = this.distinctions.positions[this.navigation.current.distinctions.length - 1]
-                for(const name of this.navigation.current.distinctions)
-                {
-                    const item = this.distinctions.items[name]
-
-                    item.visible = true
-                    gsap.to(item.scale, { x: 1, y: 1, z: 1, duration: 1, delay: 0.2 * i, ease: 'back.out(2)', overwrite: true })
-
-                    item.position.x = positions[i][0]
-                    item.position.z = positions[i][1]
-
-                    i++
-                }
-            })
-        } 
+        }
     }
 
     setPendulum()

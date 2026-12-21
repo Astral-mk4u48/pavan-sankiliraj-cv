@@ -9,6 +9,8 @@ import { remapClamp, safeMod, signedModDelta } from '../../utilities/maths.js'
 import { Inputs } from '../../Inputs/Inputs.js'
 import { MeshDefaultMaterial } from '../../Materials/MeshDefaultMaterial.js'
 import { Area } from './Area.js'
+import { createProjectCardTexture, createRecognitionPlaqueTexture } from '../../CanvasCardTexture.js'
+import portfolioData from '../../../data/portfolio.generated.json'
 
 export class LabArea extends Area
 {
@@ -51,6 +53,7 @@ export class LabArea extends Area
         this.setBlackBoard()
         this.setCandleFlames()
         this.setCauldron()
+        this.setAstralNodeLandmark()
         this.setAchievement()
 
         this.changeProject(0, null, true)
@@ -452,42 +455,26 @@ export class LabArea extends Area
         }
 
         // Get resource and load
+        // Generate procedural card texture straight from portfolio.ts (zero external .ktx fetches).
         this.images.getResourceAndLoad = (key) =>
         {
-            const path = `lab/images/${key}`
-            
-            // Try to retrieve resource
             let resource = this.images.resources.get(key)
 
-            // Resource not found => Create
             if(!resource)
             {
-                resource = {}
-                resource.loaded = false
-
-                const loader = this.game.resourcesLoader.getLoader('textureKtx')
-
-                loader.load(
-                    path,
-                    (loadedTexture) =>
-                    {
-                        resource.texture = loadedTexture
-                        resource.colorSpace = THREE.SRGBColorSpace
-                        resource.flipY = false
-                        resource.magFilter = THREE.LinearFilter
-                        resource.minFilter = THREE.LinearFilter
-                        resource.generateMipmaps = false
-
-                        resource.loaded = true
-                        
-                        this.images.loadEnded(key)
-                    }
-                )
-
-                // Save
+                const project = labData.find((p) => p.image === key || p.slug === key) || labData[0]
+                const canvasTexture = createProjectCardTexture(project, false)
+                resource = {
+                    loaded: true,
+                    texture: canvasTexture,
+                }
                 this.images.resources.set(key, resource)
-            }
 
+                queueMicrotask(() =>
+                {
+                    this.images.loadEnded(key)
+                })
+            }
 
             return resource
         }
@@ -729,10 +716,14 @@ export class LabArea extends Area
             } })
         }
 
-        // Open
+        // Open project dossier modal inside the Next.js parent frame.
         this.url.open = () =>
         {
-            if(this.navigation.current.url)
+            if(window.parent !== window && this.navigation.current?.slug)
+            {
+                window.parent.postMessage({ type: 'folio-open-project', slug: this.navigation.current.slug }, window.location.origin)
+            }
+            else if(this.navigation.current?.url)
             {
                 window.open(this.navigation.current.url, '_blank')
             }
@@ -837,50 +828,36 @@ export class LabArea extends Area
                     {
                         if(mini.startedLoading)
                             return
-
-                        const loader = this.game.resourcesLoader.getLoader('textureKtx')
-
-                        loader.load(
-                            `lab/images/${project.imageMini}`,
-                            (loadedTexture) =>
-                            {
-                                const alpha = uniform(0)
-                                const textureColor = texture(loadedTexture).rgb
-                                gsap.to(alpha, { value: 1, duration: 1, overwrite: true })
-
-                                loadedTexture.colorSpace = THREE.SRGBColorSpace
-                                loadedTexture.flipY = false
-                                loadedTexture.magFilter = THREE.LinearFilter
-                                loadedTexture.minFilter = THREE.LinearFilter
-                                loadedTexture.generateMipmaps = false
-
-                                const material = new MeshDefaultMaterial({
-                                    colorNode: textureColor,
-                                    hasWater: false,
-                                    hasLightBounce: false,
-                                    transparent: true
-                                })
-
-                                const baseOutput = material.outputNode
-                                
-                                material.outputNode = Fn(() =>
-                                {
-                                    return vec4(
-                                        mix(
-                                            baseOutput.rgb,
-                                            textureColor,
-                                            this.shadeMix.images.mixUniform
-                                        ),
-                                        alpha
-                                    )
-                                })()
-
-                                imageMesh.material = material
-                                imageMesh.visible = true
-                            }
-                        )
-
                         mini.startedLoading = true
+
+                        const loadedTexture = createProjectCardTexture(project, true)
+                        const alpha = uniform(0)
+                        const textureColor = texture(loadedTexture).rgb
+                        gsap.to(alpha, { value: 1, duration: 0.6, overwrite: true })
+
+                        const material = new MeshDefaultMaterial({
+                            colorNode: textureColor,
+                            hasWater: false,
+                            hasLightBounce: false,
+                            transparent: true
+                        })
+
+                        const baseOutput = material.outputNode
+                        
+                        material.outputNode = Fn(() =>
+                        {
+                            return vec4(
+                                mix(
+                                    baseOutput.rgb,
+                                    textureColor,
+                                    this.shadeMix.images.mixUniform
+                                ),
+                                alpha
+                            )
+                        })()
+
+                        imageMesh.material = material
+                        imageMesh.visible = true
                     }
                 }
 
@@ -1449,11 +1426,126 @@ export class LabArea extends Area
             this.game.achievements.setProgress('lab', this.navigation.current.title)
     }
 
+    setAstralNodeLandmark()
+    {
+        const anchor = this.references.items.get('interactivePoint')?.[0]?.position
+        if(!anchor)
+            return
+
+        // Stylized astral-node server rack sculpture beside the hardware lab.
+        const rackGroup = new THREE.Group()
+        const rackPos = new THREE.Vector3(anchor.x - 4.8, 0, anchor.z - 2.2)
+        rackGroup.position.copy(rackPos)
+        rackGroup.rotation.y = Math.PI * 0.18
+
+        const darkMat = new MeshDefaultMaterial({ colorNode: color('#181B20'), hasWater: false })
+        const railMat = new MeshDefaultMaterial({ colorNode: color('#D92638'), hasWater: false })
+        const panelMat = new MeshDefaultMaterial({ colorNode: color('#252B3B'), hasWater: false })
+
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.35, 2.0), panelMat)
+        plinth.position.y = 0.175
+        plinth.castShadow = true
+        plinth.receiveShadow = true
+        rackGroup.add(plinth)
+
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 4.4, 1.35), darkMat)
+        body.position.y = 2.55
+        body.castShadow = true
+        body.receiveShadow = true
+        rackGroup.add(body)
+
+        for(const [ rx, rz ] of [ [-0.96, -0.68], [-0.96, 0.68], [0.96, -0.68], [0.96, 0.68] ])
+        {
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 4.5, 0.11), railMat)
+            rail.position.set(rx, 2.55, rz)
+            rail.castShadow = true
+            rackGroup.add(rail)
+        }
+
+        this.astralLeds = []
+        for(let i = 0; i < 8; i++)
+        {
+            const y = 0.95 + i * 0.44
+            const plate = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.3, 0.04), panelMat)
+            plate.position.set(0, y, 0.68)
+            rackGroup.add(plate)
+
+            const intensity = uniform(i % 2 === 0 ? 1.8 : 0.3)
+            const ledMat = new THREE.MeshBasicNodeMaterial({
+                colorNode: vec3(0, 0.87, 0.45).mul(intensity)
+            })
+            const led = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.03), ledMat)
+            led.position.set(0.45, y, 0.71)
+            rackGroup.add(led)
+            this.astralLeds.push({ intensity, phase: i * 1.15 })
+        }
+
+        // Spinning telemetry dish on top
+        this.astralDish = new THREE.Group()
+        this.astralDish.position.set(0, 5.15, 0)
+        const dishMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.14, 0.28, 20), panelMat)
+        dishMesh.rotation.x = 0.5
+        dishMesh.castShadow = true
+        this.astralDish.add(dishMesh)
+        const feed = new THREE.Mesh(
+            new THREE.SphereGeometry(0.11, 10, 10),
+            new THREE.MeshBasicNodeMaterial({ colorNode: vec3(0, 1.9, 0.95) })
+        )
+        feed.position.set(0, 0.22, 0.22)
+        this.astralDish.add(feed)
+        rackGroup.add(this.astralDish)
+
+        this.game.scene.add(rackGroup)
+
+        // DRSEF 3rd Place Winner recognition plaque from src/data/portfolio.ts
+        const drsefItem = portfolioData.RECOGNITION?.find((r) => r.organization?.includes('DRSEF')) || portfolioData.RECOGNITION?.[0]
+        if(drsefItem)
+        {
+            const plaqueTex = createRecognitionPlaqueTexture(drsefItem)
+            const plaqueGroup = new THREE.Group()
+            plaqueGroup.position.set(rackPos.x + 3.0, 0, rackPos.z + 1.2)
+            plaqueGroup.rotation.y = Math.PI * 0.12
+
+            const stand = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.65, 0.18), darkMat)
+            stand.position.y = 1.45
+            stand.castShadow = true
+            stand.receiveShadow = true
+            plaqueGroup.add(stand)
+
+            const pole = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.85, 0.18), railMat)
+            pole.position.y = 0.42
+            plaqueGroup.add(pole)
+
+            const face = new THREE.Mesh(
+                new THREE.PlaneGeometry(2.64, 1.44),
+                new THREE.MeshBasicNodeMaterial({ map: plaqueTex })
+            )
+            face.position.set(0, 1.45, 0.1)
+            plaqueGroup.add(face)
+
+            this.game.scene.add(plaqueGroup)
+        }
+    }
+
     update()
     {
         if(this.state !== LabArea.STATE_CLOSED)
         {
             this.scroller.animate()
+        }
+
+        if(this.astralDish)
+        {
+            this.astralDish.rotation.y += this.game.ticker.deltaScaled * 0.7
+        }
+
+        if(this.astralLeds)
+        {
+            const t = this.game.ticker.elapsed
+            for(const led of this.astralLeds)
+            {
+                led.intensity.value = Math.sin(t * 2.4 + led.phase) > 0.1 ? 2.1 : 0.25
+            }
         }
     }
 }

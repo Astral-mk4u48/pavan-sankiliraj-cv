@@ -7,7 +7,7 @@
     "build": "npm run build:world && next build",
     "start": "next start",
     "lint": "eslint",
-    "build:world": "[ -d world-engine/node_modules ] || npm --prefix world-engine install --no-audit --no-fund; npm --prefix world-engine run build"
+    "build:world": "node scripts/sync-portfolio-data.mjs && ([ -d world-engine/node_modules ] || npm --prefix world-engine install --no-audit --no-fund) && npm --prefix world-engine run build"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

@@ -24,10 +24,7 @@ export class SocialArea extends Area
         }
 
         this.setLinks()
-        this.setFans()
-        this.setOnlyFans()
-        this.setStatue()
-        // this.setFWA()
+        // Bruno's statue & OnlyFans gag meshes are intentionally skipped.
         this.setAchievement()
     }
 
@@ -51,10 +48,19 @@ export class SocialArea extends Area
                 InteractivePoints.STATE_CONCEALED,
                 () =>
                 {
-                    if(link.url)
+                    if(window.parent !== window)
+                    {
+                        const target = link.name.toLowerCase().includes('mail') ? 'email' : 'github'
+                        window.parent.postMessage({ type: 'folio-open-contact', target }, window.location.origin)
+                    }
+                    else if(link.url)
+                    {
                         window.open(link.url, '_blank')
-                    else(link.modal)
+                    }
+                    else if(link.modal)
+                    {
                         this.game.modals.open(link.modal)
+                    }
                 },
                 () =>
                 {

@@ -40,6 +40,7 @@ yarn-error.log*
 # built 3d world & engine deps
 /public/world/
 /world-engine/node_modules/
+/world-engine/sources/data/portfolio.generated.json
 
 # typescript
 *.tsbuildinfo
