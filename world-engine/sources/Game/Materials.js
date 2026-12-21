@@ -24,13 +24,13 @@ export class Materials
 
         this.createPalette()
 
-        this.createEmissiveGradient('emissiveOrangeRadialGradient', '#ff8641', '#ff3e00', 1.7, true, this.debugPanel?.addFolder({ title: 'emissiveOrangeRadialGradient' }))
-        this.createEmissiveGradient('emissivePurpleRadialGradient', '#454bbc', '#ff2eb4', 1.7, true, this.debugPanel?.addFolder({ title: 'emissivePurpleRadialGradient' }))
-        this.createEmissiveGradient('emissiveBlueRadialGradient', '#91f0ff', '#128fff', 1.7, true, this.debugPanel?.addFolder({ title: 'emissiveBlueRadialGradient' }))
-        this.createEmissiveGradient('emissiveGreenRadialGradient', '#f8ffa6', '#74ff00', 1.5, true, this.debugPanel?.addFolder({ title: 'emissiveGreenRadialGradient' }))
-        this.createEmissiveGradient('emissiveWhiteRadialGradient', '#ffffff', '#666666', 2.7, false, this.debugPanel?.addFolder({ title: 'emissiveWhiteRadialGradient' }))
+        this.createEmissiveGradient('emissiveOrangeRadialGradient', '#FF9F43', '#D92638', 1.7, true, this.debugPanel?.addFolder({ title: 'emissiveOrangeRadialGradient' }))
+        this.createEmissiveGradient('emissivePurpleRadialGradient', '#00DD72', '#059669', 1.7, true, this.debugPanel?.addFolder({ title: 'emissivePurpleRadialGradient' }))
+        this.createEmissiveGradient('emissiveBlueRadialGradient', '#67E8F9', '#0F4C81', 1.7, true, this.debugPanel?.addFolder({ title: 'emissiveBlueRadialGradient' }))
+        this.createEmissiveGradient('emissiveGreenRadialGradient', '#5BFFB0', '#00DD72', 1.6, true, this.debugPanel?.addFolder({ title: 'emissiveGreenRadialGradient' }))
+        this.createEmissiveGradient('emissiveWhiteRadialGradient', '#FFFFFF', '#94A3B8', 2.4, false, this.debugPanel?.addFolder({ title: 'emissiveWhiteRadialGradient' }))
         
-        this.createGradient('redGradient', '#ff3a3a', '#721551', this.debugPanel?.addFolder({ title: 'redGradient' }))
+        this.createGradient('redGradient', '#D92638', '#6E1423', this.debugPanel?.addFolder({ title: 'redGradient' }))
     }
 
     createPalette()

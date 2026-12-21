@@ -5,6 +5,7 @@ import { InteractivePoints } from '../../InteractivePoints.js'
 import { Area } from './Area.js'
 import gsap from 'gsap'
 import { MeshDefaultMaterial } from '../../Materials/MeshDefaultMaterial.js'
+import { createBlockLetterGeometry, getBlockLetterMetrics } from '../../Geometries/BlockLetterGeometry.js'
 
 export class LandingArea extends Area
 {
@@ -24,15 +25,140 @@ export class LandingArea extends Area
     setLetters()
     {
         const references = this.references.items.get('letters')
+        const centroid = new THREE.Vector3()
+        let baselineY = 0
+        let sampleCount = 0
 
-        for(const reference of references)
+        // Remove Bruno's original letter meshes and rigid bodies so they cannot respawn on reset.
+        if(references && references.length > 0)
         {
-            const physical = reference.userData.object.physical
-            physical.colliders[0].setActiveEvents(this.game.RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS)
-            physical.colliders[0].setContactForceEventThreshold(5)
-            physical.onCollision = (force, position) =>
+            for(const reference of references)
             {
-                this.game.audio.groups.get('hitBrick').playRandomNext(force, position)
+                const obj = reference.userData?.object
+                const body = obj?.physical?.body
+                if(body)
+                {
+                    const t = body.translation()
+                    centroid.x += t.x
+                    centroid.z += t.z
+                    baselineY = Math.max(baselineY, 0)
+                    sampleCount++
+
+                    try { this.game.physics.world.removeRigidBody(body) } catch { /* ignore */ }
+                }
+
+                if(obj?.physical)
+                {
+                    const physIdx = this.game.physics.physicals.indexOf(obj.physical)
+                    if(physIdx !== -1)
+                        this.game.physics.physicals.splice(physIdx, 1)
+                    obj.physical.enabled = false
+                }
+
+                if(obj)
+                {
+                    for(const [ key, val ] of this.game.objects.list.entries())
+                    {
+                        if(val === obj)
+                            this.game.objects.list.delete(key)
+                    }
+                }
+
+                if(obj?.visual?.object3D)
+                    obj.visual.object3D.removeFromParent()
+
+                reference.visible = false
+                reference.removeFromParent()
+            }
+        }
+
+        if(sampleCount > 0)
+        {
+            centroid.x /= sampleCount
+            centroid.z /= sampleCount
+        }
+        else
+        {
+            centroid.set(0, 0, -2.5)
+        }
+
+        const crimsonMaterial = new MeshDefaultMaterial({
+            colorNode: color('#D92638'),
+            hasWater: false
+        })
+        const slateMaterial = new MeshDefaultMaterial({
+            colorNode: color('#262C3A'),
+            hasWater: false
+        })
+        const trimMaterial = new THREE.MeshBasicNodeMaterial({
+            colorNode: vec3(0, 0.87, 0.45).mul(1.15)
+        })
+
+        const rows = [
+            { text: 'PAVAN', height: 1.75, depth: 0.52, gap: 0.24, zOffset: 1.45, material: crimsonMaterial },
+            { text: 'SANKILIRAJ', height: 1.28, depth: 0.42, gap: 0.16, zOffset: -0.95, material: slateMaterial },
+        ]
+
+        for(const row of rows)
+        {
+            const chars = row.text.split('')
+            const widths = chars.map((ch) => getBlockLetterMetrics(ch, row.height).width)
+            const totalWidth = widths.reduce((sum, w) => sum + w, 0) + row.gap * (chars.length - 1)
+            let cursorX = centroid.x - totalWidth * 0.5
+
+            for(let i = 0; i < chars.length; i++)
+            {
+                const ch = chars[i]
+                const w = widths[i]
+                const posX = cursorX + w * 0.5
+                const posY = baselineY + row.height * 0.5 + 0.08
+                const posZ = centroid.z + row.zOffset
+
+                const group = new THREE.Group()
+                const geometry = createBlockLetterGeometry(ch, row.height, row.depth)
+                const mesh = new THREE.Mesh(geometry, row.material)
+                mesh.castShadow = true
+                mesh.receiveShadow = true
+                group.add(mesh)
+
+                // Subtle #00DD72 accent bar at the base of each letter block.
+                const trimMesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(w * 0.85, 0.06, row.depth * 0.9),
+                    trimMaterial
+                )
+                trimMesh.position.y = -row.height * 0.5 + 0.03
+                group.add(trimMesh)
+
+                group.position.set(posX, posY, posZ)
+
+                const added = this.game.objects.add(
+                    { model: group, updateMaterials: false, castShadow: true, receiveShadow: true },
+                    {
+                        type: 'dynamic',
+                        position: new THREE.Vector3(posX, posY, posZ),
+                        rotation: new THREE.Quaternion(),
+                        friction: 0.55,
+                        restitution: 0.08,
+                        linearDamping: 0.35,
+                        angularDamping: 0.35,
+                        sleeping: true,
+                        colliders: [
+                            { shape: 'cuboid', parameters: [ w * 0.48, row.height * 0.5, row.depth * 0.5 ], mass: 0.55 }
+                        ],
+                        onCollision: (force, position) =>
+                        {
+                            this.game.audio.groups.get('hitBrick')?.playRandomNext(force, position)
+                        }
+                    }
+                )
+
+                if(added.physical?.colliders?.[0])
+                {
+                    added.physical.colliders[0].setActiveEvents(this.game.RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS)
+                    added.physical.colliders[0].setContactForceEventThreshold(5)
+                }
+
+                cursorX += w + row.gap
             }
         }
     }

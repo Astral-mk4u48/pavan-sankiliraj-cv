@@ -104,6 +104,7 @@ export class VisualVehicle
         // Chassis
         this.parts.chassis.rotation.reorder('YXZ')
         this.game.materials.updateObject(this.parts.chassis)
+        this.addBrandDetails()
         this.game.scene.add(this.parts.chassis)
 
         // Blinker left
@@ -126,15 +127,58 @@ export class VisualVehicle
         this.game.materials.updateObject(this.parts.wheelContainer)
     }
 
+    addBrandDetails()
+    {
+        // Rear ASTRAL-01 license plate facing -X (vehicle forward is +X in folio-2025).
+        const plateCanvas = document.createElement('canvas')
+        plateCanvas.width = 256
+        plateCanvas.height = 96
+        const ctx = plateCanvas.getContext('2d')
+        ctx.fillStyle = '#181B20'
+        ctx.fillRect(0, 0, 256, 96)
+        ctx.fillStyle = '#D92638'
+        ctx.fillRect(0, 0, 256, 12)
+        ctx.fillStyle = '#00DD72'
+        ctx.fillRect(0, 88, 256, 8)
+        ctx.fillStyle = '#F8F9FA'
+        ctx.font = '700 42px monospace'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText('ASTRAL-01', 128, 52)
+
+        const plateTexture = new THREE.CanvasTexture(plateCanvas)
+        plateTexture.colorSpace = THREE.SRGBColorSpace
+        const plateMaterial = new THREE.MeshBasicNodeMaterial({ map: plateTexture })
+        const plateMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.24), plateMaterial)
+        plateMesh.position.set(-1.36, 0.08, 0)
+        plateMesh.rotation.y = -Math.PI * 0.5
+        this.parts.chassis.add(plateMesh)
+
+        // Subtle crimson rear hardware bar + #00DD72 telemetry LED strip on roof rack.
+        const crimsonMat = new MeshDefaultMaterial({ colorNode: color('#D92638'), hasWater: false })
+        const trimBar = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 1.18), crimsonMat)
+        trimBar.position.set(-1.26, 0.42, 0)
+        this.parts.chassis.add(trimBar)
+
+        const ledMat = new THREE.MeshBasicNodeMaterial({ colorNode: vec3(0, 1.85, 0.95) })
+        for(const z of [ -0.22, 0, 0.22 ])
+        {
+            const led = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.1), ledMat)
+            led.position.set(-0.62, 0.62, z)
+            this.parts.chassis.add(led)
+        }
+    }
+
     setPaints()
     {
         this.paints = {}
 
         this.paints.choices = {}
+        this.paints.choices.obsidian = this.game.materials.createGradient('obsidianGradient', '#2A303C', '#14171D', this.game.materials.debugPanel?.addFolder({ title: 'obsidianGradient' }))
         this.paints.choices.red = this.game.materials.getFromName('redGradient')
-        this.paints.choices.orange = this.game.materials.createGradient('orangeGradient', '#ff940d', '#af0071', this.game.materials.debugPanel?.addFolder({ title: 'orangeGradient' }))
-        this.paints.choices.white = this.game.materials.createGradient('whiteGradient', '#ffffff', '#b5b5b5', this.game.materials.debugPanel?.addFolder({ title: 'whiteGradient' }))
-        this.paints.choices.black = this.game.materials.createGradient('blackGradient', '#626262', '#262526', this.game.materials.debugPanel?.addFolder({ title: 'blackGradient' }))
+        this.paints.choices.orange = this.game.materials.createGradient('orangeGradient', '#D92638', '#6E1423', this.game.materials.debugPanel?.addFolder({ title: 'orangeGradient' }))
+        this.paints.choices.white = this.game.materials.createGradient('whiteGradient', '#e5e7eb', '#9ca3af', this.game.materials.debugPanel?.addFolder({ title: 'whiteGradient' }))
+        this.paints.choices.black = this.game.materials.createGradient('blackGradient', '#20242d', '#0e1014', this.game.materials.debugPanel?.addFolder({ title: 'blackGradient' }))
         
         // Flames
         {
@@ -237,12 +281,12 @@ export class VisualVehicle
             }
         }
         
-        // From achievemnts
-        this.paints.changeTo(this.game.achievements.rewards.current.name)
+        // Default to matte obsidian body paint (crimson hardware accents stay on trim).
+        this.paints.changeTo('obsidian')
 
         this.game.achievements.events.on('rewardActiveChange', (reward) =>
         {
-            this.paints.changeTo(reward.name)
+            this.paints.changeTo(reward.name === 'red' ? 'obsidian' : reward.name)
         })
     }
 
