@@ -19,32 +19,55 @@ function ContactPad({
   const overlapCountRef = useRef(0);
   const zoneKey = `contact:${target}`;
   const isActive = activeZoneKey === zoneKey;
-  const borderColor = isActive ? "#FFFFFF" : "#0B3A63";
+  const borderColor = isActive ? "#FFFFFF" : "#00DD72";
 
   return (
     <group position={position}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, 0]} receiveShadow>
         <planeGeometry args={[3.2, 3.2]} />
-        <meshStandardMaterial color="#0F4C81" roughness={0.85} />
+        <meshStandardMaterial
+          color={isActive ? "#0A3A28" : "#152321"}
+          roughness={0.85}
+        />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, -1.52]}>
-        <planeGeometry args={[3.2, 0.16]} />
-        <meshBasicMaterial color={borderColor} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, -1.52]}>
+        <planeGeometry args={[3.2, 0.14]} />
+        <meshStandardMaterial
+          color={borderColor}
+          emissive={borderColor}
+          emissiveIntensity={1.8}
+          toneMapped={false}
+        />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 1.52]}>
-        <planeGeometry args={[3.2, 0.16]} />
-        <meshBasicMaterial color={borderColor} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 1.52]}>
+        <planeGeometry args={[3.2, 0.14]} />
+        <meshStandardMaterial
+          color={borderColor}
+          emissive={borderColor}
+          emissiveIntensity={1.8}
+          toneMapped={false}
+        />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-1.52, 0.02, 0]}>
-        <planeGeometry args={[0.16, 3.2]} />
-        <meshBasicMaterial color={borderColor} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-1.52, 0.025, 0]}>
+        <planeGeometry args={[0.14, 3.2]} />
+        <meshStandardMaterial
+          color={borderColor}
+          emissive={borderColor}
+          emissiveIntensity={1.8}
+          toneMapped={false}
+        />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[1.52, 0.02, 0]}>
-        <planeGeometry args={[0.16, 3.2]} />
-        <meshBasicMaterial color={borderColor} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[1.52, 0.025, 0]}>
+        <planeGeometry args={[0.14, 3.2]} />
+        <meshStandardMaterial
+          color={borderColor}
+          emissive={borderColor}
+          emissiveIntensity={1.8}
+          toneMapped={false}
+        />
       </mesh>
 
-      <group rotation={[0, Math.PI / 4, 0]} position={[0, 0.025, 0]}>
+      <group rotation={[0, Math.PI / 4, 0]} position={[0, 0.03, 0]}>
         <Text
           rotation={[-Math.PI / 2, 0, 0]}
           font="/fonts/urbanist-700.woff"
@@ -82,21 +105,65 @@ function ContactPad({
 
 export function ContactPlaza() {
   const count = RECOGNITION.length;
-  const spacing = 4.1;
+  const spacing = 4.2;
 
   return (
     <group>
-      {/* Plaza floor pad */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.011, 20]} receiveShadow>
-        <planeGeometry args={[22, 16]} />
-        <meshStandardMaterial color="#EEF0F3" roughness={0.98} />
+      {/* Paved dark contact & recognition plaza */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.011, 20.5]} receiveShadow>
+        <planeGeometry args={[24, 17]} />
+        <meshStandardMaterial color="#181C26" roughness={0.95} />
       </mesh>
+
+      {/* Subtle warm corner lantern */}
+      <group position={[-8.8, 0, 14.5]}>
+        <mesh position={[0, 1.35, 0]} castShadow>
+          <cylinderGeometry args={[0.09, 0.14, 2.7, 8]} />
+          <meshStandardMaterial color="#14161B" roughness={0.8} metalness={0.3} />
+        </mesh>
+        <mesh position={[0, 2.85, 0]}>
+          <boxGeometry args={[0.42, 0.5, 0.42]} />
+          <meshStandardMaterial
+            color="#FFF3D1"
+            emissive="#FFB347"
+            emissiveIntensity={2.8}
+            toneMapped={false}
+          />
+        </mesh>
+        <pointLight color="#FFB347" intensity={10} distance={14} decay={2} position={[0, 2.8, 0]} />
+      </group>
+
+      {/* Diegetic signpost */}
+      <group position={[6.2, 0, 14.2]} rotation={[0, Math.PI / 4, 0]}>
+        <mesh position={[0, 1.25, 0]} castShadow>
+          <boxGeometry args={[0.18, 2.5, 0.18]} />
+          <meshStandardMaterial color="#14161B" roughness={0.85} />
+        </mesh>
+        <mesh position={[0, 2.2, 0.05]} castShadow>
+          <boxGeometry args={[3.9, 0.72, 0.15]} />
+          <meshStandardMaterial color="#1E2230" roughness={0.8} />
+        </mesh>
+        <mesh position={[0, 2.56, 0.05]}>
+          <boxGeometry args={[3.96, 0.08, 0.18]} />
+          <meshStandardMaterial color="#DC2626" roughness={0.45} />
+        </mesh>
+        <Text
+          position={[0, 2.2, 0.14]}
+          font="/fonts/jetbrains-mono-500.woff"
+          fontSize={0.23}
+          color="#FFFFFF"
+          anchorX="center"
+          anchorY="middle"
+        >
+          RECOGNITION & CONTACT
+        </Text>
+      </group>
 
       {/* Contact trigger pads */}
       <ContactPad position={[-3, 0, 16]} label="Email me" target="email" />
       <ContactPad position={[3, 0, 16]} label="GitHub" target="github" />
 
-      {/* Standing recognition plaques */}
+      {/* Standing dark-slate recognition plaques */}
       {RECOGNITION.map((item, idx) => {
         const offsetIndex = idx - (count - 1) / 2;
         const x = offsetIndex * spacing;
@@ -106,53 +173,57 @@ export function ContactPlaza() {
           <RigidBody
             key={item.title}
             type="fixed"
-            position={[x, 1.1, z]}
+            position={[x, 1.15, z]}
             rotation={[0, Math.PI / 4, 0]}
             colliders={false}
           >
-            <CuboidCollider args={[1.6, 1.1, 0.125]} />
-            <mesh castShadow receiveShadow>
-              <boxGeometry args={[3.2, 2.2, 0.25]} />
-              <meshStandardMaterial color="#E5E7EB" roughness={0.92} />
+            <CuboidCollider args={[1.65, 1.15, 0.15]} />
+            <mesh position={[0, -1.04, 0]} castShadow receiveShadow>
+              <boxGeometry args={[3.5, 0.24, 0.52]} />
+              <meshStandardMaterial color="#14161B" roughness={0.9} />
             </mesh>
-            <mesh position={[0, 0.94, 0.135]}>
-              <boxGeometry args={[2.8, 0.08, 0.02]} />
-              <meshStandardMaterial color="#0F4C81" roughness={0.5} />
+            <mesh castShadow receiveShadow>
+              <boxGeometry args={[3.3, 2.2, 0.26]} />
+              <meshStandardMaterial color="#1E2230" roughness={0.88} />
+            </mesh>
+            <mesh position={[0, 1.0, 0.14]}>
+              <boxGeometry args={[2.9, 0.09, 0.03]} />
+              <meshStandardMaterial color="#DC2626" roughness={0.45} />
             </mesh>
 
             <Text
-              position={[0, 0.42, 0.14]}
+              position={[0, 0.44, 0.15]}
               font="/fonts/urbanist-600.woff"
               fontSize={0.22}
               lineHeight={1.2}
               maxWidth={2.75}
               textAlign="center"
-              color="#111827"
+              color="#F8F9FA"
               anchorX="center"
               anchorY="middle"
             >
               {item.title}
             </Text>
             <Text
-              position={[0, -0.28, 0.14]}
+              position={[0, -0.28, 0.15]}
               font="/fonts/urbanist-400.woff"
               fontSize={0.16}
               lineHeight={1.25}
               maxWidth={2.7}
               textAlign="center"
-              color="#4B5563"
+              color="#CBD5E1"
               anchorX="center"
               anchorY="middle"
             >
               {item.organization}
             </Text>
             <Text
-              position={[0, -0.78, 0.14]}
+              position={[0, -0.78, 0.15]}
               font="/fonts/jetbrains-mono-500.woff"
               fontSize={0.15}
               maxWidth={2.7}
               textAlign="center"
-              color="#6B7280"
+              color="#00DD72"
               anchorX="center"
               anchorY="middle"
             >

@@ -5,6 +5,9 @@ export function createSoundEngine(): SoundEngine {
   let engineOsc: OscillatorNode | null = null;
   let engineFilter: BiquadFilterNode | null = null;
   let engineGain: GainNode | null = null;
+  let driftSource: AudioBufferSourceNode | null = null;
+  let driftFilter: BiquadFilterNode | null = null;
+  let driftGain: GainNode | null = null;
   let noiseBuffer: AudioBuffer | null = null;
   let enabled = false;
   let lastThudMs = 0;
@@ -39,12 +42,29 @@ export function createSoundEngine(): SoundEngine {
     engineGain.connect(ctx.destination);
     engineOsc.start();
 
-    const sampleCount = Math.floor(ctx.sampleRate * 0.14);
+    const sampleCount = Math.floor(ctx.sampleRate * 0.6);
     noiseBuffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
     const channel = noiseBuffer.getChannelData(0);
     for (let i = 0; i < sampleCount; i += 1) {
-      channel[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleCount * 0.35));
+      channel[i] = Math.random() * 2 - 1;
     }
+
+    driftSource = ctx.createBufferSource();
+    driftSource.buffer = noiseBuffer;
+    driftSource.loop = true;
+
+    driftFilter = ctx.createBiquadFilter();
+    driftFilter.type = "bandpass";
+    driftFilter.frequency.value = 950;
+    driftFilter.Q.value = 0.8;
+
+    driftGain = ctx.createGain();
+    driftGain.gain.value = 0;
+
+    driftSource.connect(driftFilter);
+    driftFilter.connect(driftGain);
+    driftGain.connect(ctx.destination);
+    driftSource.start();
 
     return ctx;
   }
@@ -74,19 +94,28 @@ export function createSoundEngine(): SoundEngine {
         if (engineGain) {
           engineGain.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
         }
+        if (driftGain) {
+          driftGain.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
+        }
         void ctx.suspend();
       }
     },
 
-    update(speedNorm: number) {
+    update(speedNorm: number, skidNorm = 0) {
       if (!ctx || !engineOsc || !engineFilter || !engineGain) return;
       if (!enabled || document.hidden || ctx.state !== "running") return;
 
       const clamped = Math.max(0, Math.min(1, speedNorm));
+      const clampedSkid = Math.max(0, Math.min(1, skidNorm));
       const now = ctx.currentTime;
-      engineOsc.frequency.setTargetAtTime(50 + clamped * 90, now, 0.06);
-      engineFilter.frequency.setTargetAtTime(300 + clamped * 900, now, 0.06);
-      engineGain.gain.setTargetAtTime(0.012 + clamped * 0.028, now, 0.08);
+      engineOsc.frequency.setTargetAtTime(48 + clamped * 96, now, 0.06);
+      engineFilter.frequency.setTargetAtTime(280 + clamped * 940, now, 0.06);
+      engineGain.gain.setTargetAtTime(0.01 + clamped * 0.028, now, 0.08);
+
+      if (driftGain && driftFilter) {
+        driftFilter.frequency.setTargetAtTime(800 + clampedSkid * 650, now, 0.06);
+        driftGain.gain.setTargetAtTime(clampedSkid * 0.026, now, 0.05);
+      }
     },
 
     thud(intensity: number) {
@@ -103,7 +132,7 @@ export function createSoundEngine(): SoundEngine {
 
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
-      filter.frequency.value = 600;
+      filter.frequency.value = 540;
 
       const gain = ctx.createGain();
       const now = ctx.currentTime;
@@ -131,10 +160,23 @@ export function createSoundEngine(): SoundEngine {
         engineOsc.disconnect();
         engineOsc = null;
       }
+      if (driftSource) {
+        try {
+          driftSource.stop();
+        } catch {
+          // Ignore if source was already stopped.
+        }
+        driftSource.disconnect();
+        driftSource = null;
+      }
       engineFilter?.disconnect();
       engineGain?.disconnect();
+      driftFilter?.disconnect();
+      driftGain?.disconnect();
       engineFilter = null;
       engineGain = null;
+      driftFilter = null;
+      driftGain = null;
       noiseBuffer = null;
       if (ctx) {
         void ctx.close();

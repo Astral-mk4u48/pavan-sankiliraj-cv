@@ -39,12 +39,17 @@ export function PhysicsSandbox() {
   useEffect(() => {
     const mesh = bricksMeshRef.current;
     if (!mesh) return;
-    const light = new THREE.Color("#E5E7EB");
-    const mid = new THREE.Color("#CBD5E1");
+    const dark = new THREE.Color("#1C202D");
+    const slate = new THREE.Color("#2A3044");
+    const crimson = new THREE.Color("#DC2626");
     for (let i = 0; i < brickInstances.length; i += 1) {
       const row = Math.floor(i / WALL_COLS);
       const col = i % WALL_COLS;
-      mesh.setColorAt(i, (row + col) % 2 === 0 ? light : mid);
+      if ((row === 2 && (col === 2 || col === 3)) || row === 4) {
+        mesh.setColorAt(i, crimson);
+      } else {
+        mesh.setColorAt(i, (row + col) % 2 === 0 ? slate : dark);
+      }
     }
     if (mesh.instanceColor) {
       mesh.instanceColor.needsUpdate = true;
@@ -55,13 +60,13 @@ export function PhysicsSandbox() {
     const shape = new THREE.Shape();
     shape.moveTo(0, 0);
     shape.lineTo(7, 0);
-    shape.lineTo(7, 1.6);
+    shape.lineTo(7, 1.65);
     shape.closePath();
     const geom = new THREE.ExtrudeGeometry(shape, {
-      depth: 4,
+      depth: 4.2,
       bevelEnabled: false,
     });
-    geom.translate(-3.5, 0, -2);
+    geom.translate(-3.5, 0, -2.1);
     geom.computeVertexNormals();
     return geom;
   }, []);
@@ -105,13 +110,35 @@ export function PhysicsSandbox() {
 
   return (
     <group>
-      {/* Zone label */}
-      <group rotation={[0, Math.PI / 4, 0]} position={[20, 0.02, 0]}>
+      {/* Sandbox yard floor pad */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[22, 0.011, 0]} receiveShadow>
+        <planeGeometry args={[18, 22]} />
+        <meshStandardMaterial color="#181C26" roughness={0.96} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[13.1, 0.016, 0]}>
+        <planeGeometry args={[0.16, 22]} />
+        <meshBasicMaterial color="#DC2626" />
+      </mesh>
+
+      {/* Diegetic SANDBOX signpost */}
+      <group position={[15.5, 0, 4.6]} rotation={[0, Math.PI / 4, 0]}>
+        <mesh position={[0, 1.25, 0]} castShadow>
+          <boxGeometry args={[0.18, 2.5, 0.18]} />
+          <meshStandardMaterial color="#14161B" roughness={0.85} />
+        </mesh>
+        <mesh position={[0, 2.2, 0.05]} castShadow>
+          <boxGeometry args={[2.8, 0.7, 0.15]} />
+          <meshStandardMaterial color="#1E2230" roughness={0.8} />
+        </mesh>
+        <mesh position={[0, 2.56, 0.05]}>
+          <boxGeometry args={[2.86, 0.08, 0.18]} />
+          <meshStandardMaterial color="#DC2626" roughness={0.45} />
+        </mesh>
         <Text
-          rotation={[-Math.PI / 2, 0, 0]}
+          position={[0, 2.2, 0.14]}
           font="/fonts/jetbrains-mono-500.woff"
-          fontSize={0.9}
-          color="#6B7280"
+          fontSize={0.3}
+          color="#FFFFFF"
           anchorX="center"
           anchorY="middle"
         >
@@ -119,12 +146,26 @@ export function PhysicsSandbox() {
         </Text>
       </group>
 
+      {/* Floor label */}
+      <group rotation={[0, Math.PI / 4, 0]} position={[19.5, 0.025, 0]}>
+        <Text
+          rotation={[-Math.PI / 2, 0, 0]}
+          font="/fonts/jetbrains-mono-500.woff"
+          fontSize={0.78}
+          color="#9CA3AF"
+          anchorX="center"
+          anchorY="middle"
+        >
+          SMASH ZONE
+        </Text>
+      </group>
+
       {/* Destructible brick wall */}
       <InstancedRigidBodies
         instances={brickInstances}
-        density={0.5}
-        friction={0.6}
-        restitution={0.05}
+        density={0.45}
+        friction={0.55}
+        restitution={0.08}
       >
         <instancedMesh
           ref={bricksMeshRef}
@@ -133,24 +174,38 @@ export function PhysicsSandbox() {
           receiveShadow
         >
           <boxGeometry args={[BRICK_D, BRICK_H, BRICK_W]} />
-          <meshStandardMaterial roughness={0.92} metalness={0.02} />
+          <meshStandardMaterial roughness={0.86} metalness={0.08} />
         </instancedMesh>
       </InstancedRigidBodies>
 
-      {/* Driveable jump ramp rising toward +X */}
+      {/* Driveable jump ramp with crimson edge strips */}
       <RigidBody type="fixed" position={[17, 0, -8]} colliders="hull" friction={0.6}>
         <mesh geometry={rampGeometry} castShadow receiveShadow>
-          <meshStandardMaterial color="#D9DCE1" roughness={0.9} metalness={0.05} />
+          <meshStandardMaterial color="#252A3A" roughness={0.86} metalness={0.12} />
+        </mesh>
+        <mesh
+          position={[0, 0.85, 2.12]}
+          rotation={[0, 0, Math.atan2(1.65, 7)]}
+        >
+          <boxGeometry args={[7.1, 0.12, 0.08]} />
+          <meshStandardMaterial color="#DC2626" roughness={0.45} />
+        </mesh>
+        <mesh
+          position={[0, 0.85, -2.12]}
+          rotation={[0, 0, Math.atan2(1.65, 7)]}
+        >
+          <boxGeometry args={[7.1, 0.12, 0.08]} />
+          <meshStandardMaterial color="#DC2626" roughness={0.45} />
         </mesh>
       </RigidBody>
 
-      {/* 10 bowling pins in a 1-2-3-4 triangle */}
+      {/* 10 bowling pins with crimson neck bands */}
       {pinPositions.map((pos, idx) => (
         <RigidBody
           key={`pin-${idx}`}
           position={pos}
           colliders={false}
-          density={0.4}
+          density={0.38}
           friction={0.4}
           linearDamping={0.4}
           angularDamping={0.4}
@@ -158,11 +213,11 @@ export function PhysicsSandbox() {
           <CylinderCollider args={[0.45, 0.22]} />
           <group position={[0, -0.45, 0]}>
             <mesh geometry={pinGeometry} castShadow receiveShadow>
-              <meshStandardMaterial color="#FFFFFF" roughness={0.4} />
+              <meshStandardMaterial color="#F1F5F9" roughness={0.38} />
             </mesh>
             <mesh position={[0, 0.62, 0]} castShadow>
-              <cylinderGeometry args={[0.125, 0.13, 0.08, 16]} />
-              <meshStandardMaterial color="#0F4C81" roughness={0.45} />
+              <cylinderGeometry args={[0.126, 0.132, 0.09, 16]} />
+              <meshStandardMaterial color="#DC2626" roughness={0.42} />
             </mesh>
           </group>
         </RigidBody>

@@ -12,6 +12,7 @@ const BAY_COUNT = 12;
 
 export function ServerTower() {
   const dishRef = useRef<THREE.Group | null>(null);
+  const beaconRef = useRef<THREE.MeshStandardMaterial | null>(null);
   const ledRefs = useRef<Array<THREE.MeshStandardMaterial | null>>([]);
   const overlapCountRef = useRef(0);
 
@@ -35,94 +36,170 @@ export function ServerTower() {
 
   const zoneKey = telemetryProject ? `project:${telemetryProject.slug}` : null;
   const isActive = zoneKey !== null && activeZoneKey === zoneKey;
-  const borderColor = isActive ? "#FFFFFF" : "#0B3A63";
+  const borderColor = isActive ? "#FFFFFF" : "#00DD72";
 
   useFrame((state, delta) => {
     if (prefersReducedMotion) return;
 
     const dt = Math.min(delta, 0.05);
     if (dishRef.current) {
-      dishRef.current.rotation.y += 0.6 * dt;
+      dishRef.current.rotation.y += 0.65 * dt;
     }
 
     const elapsed = state.clock.elapsedTime;
     for (let i = 0; i < BAY_COUNT; i += 1) {
       const mat = ledRefs.current[i];
       if (!mat) continue;
-      const phase = elapsed * (1.8 + (i % 4) * 0.45) + i * 1.37;
-      mat.emissiveIntensity = Math.sin(phase) > 0.2 ? 2.1 : 0.25;
+      const phase = elapsed * (2.0 + (i % 4) * 0.5) + i * 1.37;
+      mat.emissiveIntensity = Math.sin(phase) > 0.15 ? 2.6 : 0.2;
+    }
+
+    if (beaconRef.current) {
+      beaconRef.current.emissiveIntensity =
+        Math.sin(elapsed * 3.2) > 0 ? 2.8 : 0.4;
     }
   });
 
   return (
     <group>
-      {/* Server rack sculpture at (-24, 0, 0) */}
+      {/* Cable conduit strips leading from Crossroads Spawn */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-13, 0.015, -0.5]}>
+        <planeGeometry args={[17, 0.2]} />
+        <meshStandardMaterial
+          color="#00DD72"
+          emissive="#00DD72"
+          emissiveIntensity={0.65}
+          toneMapped={false}
+        />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-13, 0.015, 0.5]}>
+        <planeGeometry args={[17, 0.2]} />
+        <meshBasicMaterial color="#DC2626" />
+      </mesh>
+
+      {/* Dark paved server lab deck */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-22, 0.011, 0]} receiveShadow>
+        <planeGeometry args={[12, 12]} />
+        <meshStandardMaterial color="#181C26" roughness={0.94} />
+      </mesh>
+
+      {/* Hardware rack tower sculpture at (-24, 0, 0) */}
       <RigidBody type="fixed" position={[-24, 0, 0]} colliders={false}>
-        <CuboidCollider args={[1.4, 3.2, 1.2]} position={[0, 3.2, 0]} />
+        <CuboidCollider args={[1.6, 3.4, 1.4]} position={[0, 3.4, 0]} />
 
-        {/* Base plinth */}
-        <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
-          <boxGeometry args={[2.8, 0.4, 2.2]} />
-          <meshStandardMaterial color="#D9DCE1" roughness={0.95} />
+        {/* Stepped dark steel plinth */}
+        <mesh position={[0, 0.24, 0]} castShadow receiveShadow>
+          <boxGeometry args={[3.4, 0.48, 2.8]} />
+          <meshStandardMaterial color="#1E2230" roughness={0.88} metalness={0.2} />
+        </mesh>
+        <mesh position={[0, 0.5, 0]}>
+          <boxGeometry args={[3.46, 0.06, 2.86]} />
+          <meshStandardMaterial color="#DC2626" roughness={0.45} />
         </mesh>
 
-        {/* Charcoal rack body */}
-        <mesh position={[0, 3.4, 0]} castShadow receiveShadow>
-          <boxGeometry args={[2.2, 6, 1.6]} />
-          <meshStandardMaterial color="#1F2937" roughness={0.8} metalness={0.18} />
+        {/* Matte black rack chassis */}
+        <mesh position={[0, 3.55, 0]} castShadow receiveShadow>
+          <boxGeometry args={[2.3, 6.1, 1.7]} />
+          <meshStandardMaterial color="#14161B" roughness={0.78} metalness={0.28} />
         </mesh>
 
-        {/* Front face plates and blinking #0F4C81 status LEDs */}
+        {/* Crimson vertical corner rails */}
+        {(
+          [
+            [-1.16, 3.55, -0.86],
+            [-1.16, 3.55, 0.86],
+            [1.16, 3.55, -0.86],
+            [1.16, 3.55, 0.86],
+          ] as const
+        ).map((railPos, idx) => (
+          <mesh key={idx} position={[railPos[0], railPos[1], railPos[2]]} castShadow>
+            <boxGeometry args={[0.14, 6.18, 0.14]} />
+            <meshStandardMaterial color="#DC2626" roughness={0.45} metalness={0.22} />
+          </mesh>
+        ))}
+
+        {/* 12 drive bays with blinking #00DD72 status LEDs */}
         {bayIndices.map((idx) => {
-          const y = 1.0 + idx * 0.44;
+          const y = 1.08 + idx * 0.44;
           return (
-            <group key={idx} position={[1.11, y, 0]}>
+            <group key={idx} position={[1.16, y, 0]}>
               <mesh>
-                <boxGeometry args={[0.04, 0.34, 1.34]} />
-                <meshStandardMaterial color="#FFFFFF" roughness={0.5} />
+                <boxGeometry args={[0.04, 0.34, 1.4]} />
+                <meshStandardMaterial color="#1F2433" roughness={0.62} metalness={0.3} />
               </mesh>
               <mesh position={[0.028, 0, 0.48]}>
-                <boxGeometry args={[0.02, 0.08, 0.14]} />
+                <boxGeometry args={[0.025, 0.09, 0.22]} />
                 <meshStandardMaterial
                   ref={(el) => {
                     ledRefs.current[idx] = el;
                   }}
-                  color="#0F4C81"
-                  emissive="#0F4C81"
-                  emissiveIntensity={idx % 2 === 0 ? 1.8 : 0.3}
+                  color="#00DD72"
+                  emissive="#00DD72"
+                  emissiveIntensity={idx % 2 === 0 ? 2.4 : 0.25}
                   toneMapped={false}
                 />
+              </mesh>
+              <mesh position={[0.028, 0, -0.18]}>
+                <boxGeometry args={[0.02, 0.04, 0.72]} />
+                <meshBasicMaterial color="#2D344B" />
               </mesh>
             </group>
           );
         })}
 
-        {/* Spinning telemetry dish on top */}
-        <group position={[0, 6.4, 0]}>
-          <mesh position={[0, 0.3, 0]} castShadow>
-            <cylinderGeometry args={[0.12, 0.18, 0.6, 14]} />
-            <meshStandardMaterial color="#4B5563" roughness={0.7} metalness={0.3} />
+        {/* Amber warning beacon + spinning telemetry dish */}
+        <group position={[0, 6.6, 0]}>
+          <mesh position={[-0.7, 0.18, 0.55]}>
+            <cylinderGeometry args={[0.12, 0.14, 0.24, 12]} />
+            <meshStandardMaterial
+              ref={beaconRef}
+              color="#FFB347"
+              emissive="#FFB347"
+              emissiveIntensity={2.0}
+              toneMapped={false}
+            />
           </mesh>
-          <group ref={dishRef} position={[0, 0.68, 0]}>
+          <mesh position={[0, 0.35, 0]} castShadow>
+            <cylinderGeometry args={[0.13, 0.2, 0.7, 14]} />
+            <meshStandardMaterial color="#2D344B" roughness={0.7} metalness={0.35} />
+          </mesh>
+          <group ref={dishRef} position={[0, 0.78, 0]}>
             <mesh rotation={[0.45, 0, 0]} castShadow>
-              <cylinderGeometry args={[0.95, 0.16, 0.32, 24]} />
-              <meshStandardMaterial color="#FFFFFF" roughness={0.45} metalness={0.1} />
+              <cylinderGeometry args={[1.05, 0.18, 0.34, 24]} />
+              <meshStandardMaterial color="#E5E7EB" roughness={0.45} metalness={0.2} />
             </mesh>
-            <mesh position={[0, 0.25, 0.25]} castShadow>
-              <sphereGeometry args={[0.12, 12, 12]} />
-              <meshStandardMaterial color="#0F4C81" roughness={0.4} />
+            <mesh position={[0, 0.26, 0.26]} castShadow>
+              <sphereGeometry args={[0.13, 12, 12]} />
+              <meshStandardMaterial
+                color="#00DD72"
+                emissive="#00DD72"
+                emissiveIntensity={1.6}
+                toneMapped={false}
+              />
             </mesh>
           </group>
         </group>
       </RigidBody>
 
-      {/* Floor label */}
-      <group rotation={[0, Math.PI / 4, 0]} position={[-24, 0.02, 3.2]}>
+      {/* Diegetic signpost */}
+      <group position={[-20.5, 0, 4.4]} rotation={[0, Math.PI / 4, 0]}>
+        <mesh position={[0, 1.2, 0]} castShadow>
+          <boxGeometry args={[0.18, 2.4, 0.18]} />
+          <meshStandardMaterial color="#14161B" roughness={0.85} />
+        </mesh>
+        <mesh position={[0, 2.15, 0.05]} castShadow>
+          <boxGeometry args={[2.8, 0.68, 0.15]} />
+          <meshStandardMaterial color="#1E2230" roughness={0.8} />
+        </mesh>
+        <mesh position={[0, 2.5, 0.05]}>
+          <boxGeometry args={[2.86, 0.07, 0.18]} />
+          <meshStandardMaterial color="#00DD72" roughness={0.45} />
+        </mesh>
         <Text
-          rotation={[-Math.PI / 2, 0, 0]}
+          position={[0, 2.15, 0.14]}
           font="/fonts/jetbrains-mono-500.woff"
-          fontSize={0.62}
-          color="#4B5563"
+          fontSize={0.28}
+          color="#00DD72"
           anchorX="center"
           anchorY="middle"
         >
@@ -130,28 +207,51 @@ export function ServerTower() {
         </Text>
       </group>
 
-      {/* Trigger pad linked to astral-node-telemetry when present */}
+      {/* Glowing #00DD72 trigger pad linked to astral-node-telemetry */}
       {telemetryProject && zoneKey ? (
         <group position={[-18.5, 0, 0]}>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]} receiveShadow>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, 0]} receiveShadow>
             <planeGeometry args={[3.2, 3.2]} />
-            <meshStandardMaterial color="#0F4C81" roughness={0.85} />
+            <meshStandardMaterial
+              color={isActive ? "#0A3A28" : "#152321"}
+              roughness={0.85}
+            />
           </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, -1.52]}>
-            <planeGeometry args={[3.2, 0.16]} />
-            <meshBasicMaterial color={borderColor} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, -1.52]}>
+            <planeGeometry args={[3.2, 0.14]} />
+            <meshStandardMaterial
+              color={borderColor}
+              emissive={borderColor}
+              emissiveIntensity={1.8}
+              toneMapped={false}
+            />
           </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 1.52]}>
-            <planeGeometry args={[3.2, 0.16]} />
-            <meshBasicMaterial color={borderColor} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 1.52]}>
+            <planeGeometry args={[3.2, 0.14]} />
+            <meshStandardMaterial
+              color={borderColor}
+              emissive={borderColor}
+              emissiveIntensity={1.8}
+              toneMapped={false}
+            />
           </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-1.52, 0.02, 0]}>
-            <planeGeometry args={[0.16, 3.2]} />
-            <meshBasicMaterial color={borderColor} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-1.52, 0.025, 0]}>
+            <planeGeometry args={[0.14, 3.2]} />
+            <meshStandardMaterial
+              color={borderColor}
+              emissive={borderColor}
+              emissiveIntensity={1.8}
+              toneMapped={false}
+            />
           </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[1.52, 0.02, 0]}>
-            <planeGeometry args={[0.16, 3.2]} />
-            <meshBasicMaterial color={borderColor} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[1.52, 0.025, 0]}>
+            <planeGeometry args={[0.14, 3.2]} />
+            <meshStandardMaterial
+              color={borderColor}
+              emissive={borderColor}
+              emissiveIntensity={1.8}
+              toneMapped={false}
+            />
           </mesh>
 
           <CuboidCollider
