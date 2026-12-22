@@ -9,6 +9,10 @@ import {
   SKILL_GROUPS,
   type ProjectItem,
 } from "@/data/portfolio";
+import {
+  SPOTIFY_PLAYLIST_URL,
+  toSpotifyEmbedUrl,
+} from "@/components/world/jukeboxConfig";
 
 interface WorldCanvasProps {
   onExit: () => void;
@@ -56,9 +60,15 @@ const WAYPOINTS: Waypoint[] = [
   { id: "projects", label: "Projects", note: `${PROJECTS.length} builds` },
   { id: "career", label: "Floor Timeline", note: "2024–2027" },
   { id: "lab", label: "astral-node Lab", note: "Homelab + DRSEF" },
-  { id: "bowling", label: "TNT Playground", note: "Crates & pins" },
+  {
+    id: "bowling",
+    label: "Proving Grounds",
+    note: "Ramp, speed trap & TNT",
+  },
   { id: "social", label: "Contact Plaza", note: "6 pedestals" },
 ];
+
+const SPOTIFY_EMBED_URL = toSpotifyEmbedUrl(SPOTIFY_PLAYLIST_URL);
 
 const ATMOSPHERES: { id: AtmosphereId; label: string; swatch: string }[] = [
   { id: "roseDusk", label: "Rose Dusk", swatch: "#E8799B" },
@@ -151,6 +161,8 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
   const [muted, setMuted] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<"nav" | "about">("nav");
+  const [jukeboxOpen, setJukeboxOpen] = useState(false);
+  const [jukeboxMounted, setJukeboxMounted] = useState(false);
   const [modal, setModal] = useState<ModalState>(null);
   const [atmosphere, setAtmosphere] = useState<AtmosphereId>("roseDusk");
   const [paint, setPaint] = useState<PaintId>("crimsonObsidian");
@@ -415,6 +427,22 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
     window.setTimeout(focusIframe, 20);
   }, [focusIframe]);
 
+  const handleToggleJukebox = useCallback(() => {
+    setJukeboxMounted(true);
+    setJukeboxOpen((open) => {
+      const next = !open;
+      if (!next) {
+        window.setTimeout(focusIframe, 20);
+      }
+      return next;
+    });
+  }, [focusIframe]);
+
+  const handleCollapseJukebox = useCallback(() => {
+    setJukeboxOpen(false);
+    window.setTimeout(focusIframe, 20);
+  }, [focusIframe]);
+
   const handleCloseModal = useCallback(() => {
     setModal(null);
     setEmailCopied(false);
@@ -429,6 +457,8 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
           handleCloseModal();
         } else if (drawerOpen) {
           handleCloseDrawer();
+        } else if (jukeboxOpen) {
+          handleCollapseJukebox();
         } else {
           onExit();
         }
@@ -544,6 +574,9 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
       ) {
         setDmResult(null);
         setModal({ kind: "contact", target: msg.target });
+      } else if (msg.type === "folio-open-jukebox") {
+        setJukeboxMounted(true);
+        setJukeboxOpen(true);
       }
     };
 
@@ -560,7 +593,9 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
     enqueueToast,
     focusIframe,
     handleCloseDrawer,
+    handleCollapseJukebox,
     handleCloseModal,
+    jukeboxOpen,
     markZoneVisited,
     modal,
     onExit,
@@ -1126,6 +1161,135 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
             </motion.aside>
           ) : null}
         </AnimatePresence>
+
+        {/* Sleek bottom-left Spotify Jukebox toggle + persistent collapsible deck */}
+        <div className="fixed bottom-4 left-4 z-30 flex flex-col items-start gap-2.5">
+          {jukeboxMounted ? (
+            <section
+              id="astral-jukebox-deck"
+              aria-label="Astral Jukebox Spotify Audio Deck"
+              aria-hidden={!jukeboxOpen}
+              style={{
+                borderColor: jukeboxOpen ? `${accent}77` : "#2A3142",
+                boxShadow: jukeboxOpen
+                  ? `0 14px 38px rgba(0,0,0,0.58), 0 0 22px ${accent}22`
+                  : "0 8px 24px rgba(0,0,0,0.4)",
+              }}
+              className={`w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-xl border bg-[#121622]/94 p-3 text-[#F8F9FA] backdrop-blur-md transition-all duration-200 ${
+                jukeboxOpen
+                  ? "pointer-events-auto visible translate-y-0 opacity-100"
+                  : "pointer-events-none invisible translate-y-2 opacity-0"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: accent }}
+                    aria-hidden="true"
+                  />
+                  <h2 className="font-mono text-xs font-semibold tracking-wide text-white">
+                    Astral Jukebox
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Collapse Jukebox"
+                  onClick={handleCollapseJukebox}
+                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-[#2A3142] bg-[#1A1F2B] text-[#CBD5E1] transition-colors hover:border-[#CBD5E1] hover:text-white"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
+                </button>
+              </div>
+
+              <div className="mb-2.5 flex items-center justify-between gap-2 rounded-lg border border-[#232A3B] bg-[#0D101A]/90 px-2.5 py-1.5">
+                <span className="whitespace-nowrap font-mono text-[11px] text-[#94A3B8]">
+                  3D World Audio
+                </span>
+                <button
+                  type="button"
+                  aria-pressed={!muted}
+                  onClick={handleToggleSound}
+                  style={
+                    !muted
+                      ? {
+                          borderColor: `${accent}88`,
+                          color: accent,
+                          backgroundColor: `${accent}18`,
+                        }
+                      : undefined
+                  }
+                  className="inline-flex min-h-[28px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-[#2A3142] bg-[#1A1F2B] px-2.5 font-mono text-[11px] font-medium text-[#CBD5E1] transition-colors hover:border-[#CBD5E1] hover:text-white"
+                >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: !muted ? accent : "#64748B" }}
+                    aria-hidden="true"
+                  />
+                  {muted ? "World SFX: Off" : "World SFX: On"}
+                </button>
+              </div>
+
+              <div
+                className="overflow-hidden rounded-lg border bg-[#0A0C12]"
+                style={{ borderColor: `${accent}44` }}
+              >
+                <iframe
+                  title="Spotify Playlist Player"
+                  src={SPOTIFY_EMBED_URL}
+                  width="100%"
+                  height="152"
+                  allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                  loading="lazy"
+                  className="block w-full border-0"
+                />
+              </div>
+            </section>
+          ) : null}
+
+          <button
+            type="button"
+            aria-expanded={jukeboxOpen}
+            aria-controls="astral-jukebox-deck"
+            onClick={handleToggleJukebox}
+            style={
+              jukeboxOpen || jukeboxMounted
+                ? {
+                    borderColor: `${accent}99`,
+                    boxShadow: `0 4px 16px rgba(0,0,0,0.45), 0 0 14px ${accent}24`,
+                  }
+                : undefined
+            }
+            className="pointer-events-auto inline-flex min-h-[42px] cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border border-[#2A3142] bg-[#14171F]/95 px-3.5 font-mono text-xs font-medium text-[#F8F9FA] shadow-[0_4px_14px_rgba(0,0,0,0.45)] backdrop-blur-sm transition-colors hover:border-[#CBD5E1]"
+          >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke={jukeboxOpen || jukeboxMounted ? accent : "currentColor"}
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 18V5l12-2v13" />
+              <circle cx="6" cy="18" r="3" />
+              <circle cx="18" cy="16" r="3" />
+            </svg>
+            <span>{jukeboxOpen ? "Hide Jukebox" : jukeboxMounted ? "Now Playing" : "Jukebox"}</span>
+          </button>
+        </div>
 
         {/* Custom entry prompt before driving starts */}
         <AnimatePresence>

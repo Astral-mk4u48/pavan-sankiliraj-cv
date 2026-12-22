@@ -532,22 +532,15 @@ export class Player
     respawn(respawnName = null, callback = null)
     {
         let finished = false
-        const failSafe = setTimeout(() =>
-        {
-            if(!finished)
-            {
-                finished = true
-                this.state = Player.STATE_DEFAULT
-                this.game.overlay?.hide()
-            }
-        }, 2800)
+        let failSafe = null
 
         const runTeleport = () =>
         {
             if(finished)
                 return
             finished = true
-            clearTimeout(failSafe)
+            if(failSafe !== null)
+                clearTimeout(failSafe)
 
             try
             {
@@ -581,6 +574,11 @@ export class Player
                 this.game.overlay?.hide()
             }
         }
+
+        failSafe = setTimeout(() =>
+        {
+            runTeleport()
+        }, 2800)
 
         if(this.game.overlay)
             this.game.overlay.show(runTeleport)
