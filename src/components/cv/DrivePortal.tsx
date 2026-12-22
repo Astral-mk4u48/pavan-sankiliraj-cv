@@ -1,203 +1,177 @@
-"use client";
-
+import Link from "next/link";
 import { SITE_CONFIG } from "@/data/portfolio";
 
-interface DrivePortalProps {
-  onDrive: (trigger: HTMLButtonElement | null) => void;
-  onPrefetch: () => void;
-}
-
-export function DrivePortal({ onDrive, onPrefetch }: DrivePortalProps) {
+export function DrivePortal() {
   return (
-    <section id="contact" className="border-t border-rule py-16 sm:py-24">
-      <div className="mx-auto max-w-5xl px-5 sm:px-8">
-        <h2 className="text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-3xl">
-          Contact
-        </h2>
+    <section
+      id="drive-portal"
+      data-cad-label="PORTAL_DRIVE"
+      className="border-t border-hairline py-20 sm:py-28"
+    >
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
+        <div className="grid gap-10 border border-hairline bg-surface p-6 sm:p-10 lg:grid-cols-12 lg:items-center lg:gap-12">
+          <div className="lg:col-span-5">
+            <h2 className="font-display text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">
+              {SITE_CONFIG.portalHeadline}
+            </h2>
+            <p className="mt-4 max-w-[44ch] text-base leading-relaxed text-ink-secondary">
+              {SITE_CONFIG.portalSubtext}
+            </p>
 
-        <dl className="mt-8 grid max-w-xl gap-4 sm:grid-cols-2">
-          <div>
-            <dt className="font-mono text-xs text-ink-muted">Email</dt>
-            <dd className="mt-1">
-              <a
-                href={`mailto:${SITE_CONFIG.email}`}
-                className="inline-flex min-h-10 items-center whitespace-nowrap text-base font-medium text-accent transition-colors hover:text-accent-hover"
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <Link
+                href="/drive"
+                className="inline-flex min-h-[48px] items-center whitespace-nowrap bg-accent px-6 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover"
               >
-                {SITE_CONFIG.email}
-              </a>
-            </dd>
-          </div>
-          <div>
-            <dt className="font-mono text-xs text-ink-muted">GitHub</dt>
-            <dd className="mt-1">
-              <a
-                href={SITE_CONFIG.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-10 items-center whitespace-nowrap text-base font-medium text-accent transition-colors hover:text-accent-hover"
-              >
-                github.com/Astral-mk4u48
-              </a>
-            </dd>
-          </div>
-        </dl>
-
-        <div className="mt-12 border-t border-rule pt-12">
-          <div className="grid gap-8 rounded-lg border border-rule bg-surface p-8 shadow-[0_1px_2px_var(--shadow-tint),0_8px_24px_var(--shadow-tint)] sm:p-10 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-7">
-              <h3 className="text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-3xl">
-                {SITE_CONFIG.portalHeadline}
-              </h3>
-              <p className="mt-3 max-w-[54ch] text-base leading-relaxed text-ink-secondary">
-                {SITE_CONFIG.portalSubtext}
+                {SITE_CONFIG.portalButtonLabel}
+              </Link>
+              <p className="font-mono text-xs text-ink-secondary">
+                <kbd className="border border-hairline bg-canvas px-1.5 py-0.5 text-ink">
+                  W
+                </kbd>{" "}
+                <kbd className="border border-hairline bg-canvas px-1.5 py-0.5 text-ink">
+                  A
+                </kbd>{" "}
+                <kbd className="border border-hairline bg-canvas px-1.5 py-0.5 text-ink">
+                  S
+                </kbd>{" "}
+                <kbd className="border border-hairline bg-canvas px-1.5 py-0.5 text-ink">
+                  D
+                </kbd>{" "}
+                drive ·{" "}
+                <kbd className="border border-hairline bg-canvas px-1.5 py-0.5 text-ink">
+                  Esc
+                </kbd>{" "}
+                exit
               </p>
-              <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
-                <button
-                  type="button"
-                  onClick={(event) => onDrive(event.currentTarget)}
-                  onPointerEnter={onPrefetch}
-                  onFocus={onPrefetch}
-                  className="inline-flex min-h-[48px] cursor-pointer items-center whitespace-nowrap rounded-md bg-accent px-6 text-sm font-medium text-white shadow-[0_1px_2px_var(--shadow-tint),0_4px_12px_var(--shadow-tint)] transition-colors hover:bg-accent-hover"
-                >
-                  {SITE_CONFIG.portalButtonLabel}
-                </button>
-                <p className="font-mono text-xs text-ink-muted">
-                  <kbd className="rounded border border-rule bg-page px-1.5 py-0.5 text-ink">
-                    W
-                  </kbd>{" "}
-                  <kbd className="rounded border border-rule bg-page px-1.5 py-0.5 text-ink">
-                    A
-                  </kbd>{" "}
-                  <kbd className="rounded border border-rule bg-page px-1.5 py-0.5 text-ink">
-                    S
-                  </kbd>{" "}
-                  <kbd className="rounded border border-rule bg-page px-1.5 py-0.5 text-ink">
-                    D
-                  </kbd>{" "}
-                  to drive,{" "}
-                  <kbd className="rounded border border-rule bg-page px-1.5 py-0.5 text-ink">
-                    Esc
-                  </kbd>{" "}
-                  to return
-                </p>
-              </div>
             </div>
+          </div>
 
-            <div className="lg:col-span-5">
-              <div
-                aria-hidden="true"
-                className="overflow-hidden rounded-md border border-[#2A2F42] bg-[#14161B]"
+          <div className="lg:col-span-7">
+            <Link
+              href="/drive"
+              aria-label="Enter the 3D portfolio world at /drive"
+              className="group block overflow-hidden border border-hairline bg-canvas transition-colors hover:border-accent"
+            >
+              <svg
+                viewBox="0 0 640 280"
+                className="block h-auto w-full"
+                role="img"
+                aria-label="Schematic preview of the 3D portfolio island layout showing Spawn, Projects, astral-node Lab, Circuit, Overlook, and Contact Plaza"
               >
-                <svg
-                  viewBox="0 0 360 210"
-                  className="block h-auto w-full"
-                  role="presentation"
+                <rect width="640" height="280" fill="var(--pcb-substrate)" />
+                <g stroke="var(--pcb-silkscreen)" strokeOpacity="0.1" strokeWidth="1">
+                  <line x1="0" y1="56" x2="640" y2="56" />
+                  <line x1="0" y1="112" x2="640" y2="112" />
+                  <line x1="0" y1="168" x2="640" y2="168" />
+                  <line x1="0" y1="224" x2="640" y2="224" />
+                  <line x1="80" y1="0" x2="80" y2="280" />
+                  <line x1="160" y1="0" x2="160" y2="280" />
+                  <line x1="240" y1="0" x2="240" y2="280" />
+                  <line x1="320" y1="0" x2="320" y2="280" />
+                  <line x1="400" y1="0" x2="400" y2="280" />
+                  <line x1="480" y1="0" x2="480" y2="280" />
+                  <line x1="560" y1="0" x2="560" y2="280" />
+                </g>
+
+                {/* Island loop road */}
+                <path
+                  d="M 110 140 C 110 56, 530 56, 530 140 C 530 224, 110 224, 110 140 Z"
+                  fill="none"
+                  stroke="var(--pcb-silkscreen)"
+                  strokeOpacity="0.28"
+                  strokeWidth="2"
+                  strokeDasharray="6 6"
+                />
+                <line
+                  x1="320"
+                  y1="44"
+                  x2="320"
+                  y2="236"
+                  stroke="var(--pcb-copper)"
+                  strokeOpacity="0.45"
+                  strokeWidth="1.5"
+                />
+                <line
+                  x1="96"
+                  y1="140"
+                  x2="544"
+                  y2="140"
+                  stroke="var(--pcb-copper)"
+                  strokeOpacity="0.45"
+                  strokeWidth="1.5"
+                />
+
+                {/* Central spawn ring & rover */}
+                <circle
+                  cx="320"
+                  cy="140"
+                  r="34"
+                  fill="none"
+                  stroke="var(--pcb-crimson)"
+                  strokeWidth="2"
+                />
+                <circle
+                  cx="320"
+                  cy="140"
+                  r="48"
+                  fill="none"
+                  stroke="var(--pcb-silkscreen)"
+                  strokeOpacity="0.25"
+                  strokeWidth="1"
+                />
+                <rect
+                  x="309"
+                  y="124"
+                  width="22"
+                  height="32"
+                  rx="2"
+                  fill="var(--pcb-substrate)"
+                  stroke="var(--pcb-silkscreen)"
+                  strokeWidth="2"
+                />
+                <rect x="313" y="128" width="14" height="5" fill="var(--pcb-crimson)" />
+
+                {/* Zone markers */}
+                <circle cx="320" cy="48" r="6" fill="var(--pcb-copper)" />
+                <circle cx="320" cy="232" r="6" fill="var(--pcb-copper)" />
+                <circle cx="112" cy="140" r="6" fill="var(--pcb-crimson)" />
+                <circle cx="528" cy="140" r="6" fill="var(--pcb-copper)" />
+                <circle cx="185" cy="78" r="5" fill="var(--pcb-silkscreen)" />
+                <circle cx="458" cy="202" r="5" fill="var(--pcb-silkscreen)" />
+
+                <g
+                  fontFamily="var(--font-jetbrains), monospace"
+                  fontSize="11"
+                  fill="var(--pcb-silkscreen)"
                 >
-                  <rect width="360" height="210" fill="#14161B" />
-                  <g stroke="#202536" strokeWidth="1">
-                    <line x1="0" y1="35" x2="360" y2="35" />
-                    <line x1="0" y1="70" x2="360" y2="70" />
-                    <line x1="0" y1="105" x2="360" y2="105" />
-                    <line x1="0" y1="140" x2="360" y2="140" />
-                    <line x1="0" y1="175" x2="360" y2="175" />
-                    <line x1="60" y1="0" x2="60" y2="210" />
-                    <line x1="120" y1="0" x2="120" y2="210" />
-                    <line x1="180" y1="0" x2="180" y2="210" />
-                    <line x1="240" y1="0" x2="240" y2="210" />
-                    <line x1="300" y1="0" x2="300" y2="210" />
-                  </g>
-                  <line
-                    x1="180"
-                    y1="26"
-                    x2="180"
-                    y2="184"
-                    stroke="#2D344B"
-                    strokeWidth="2"
-                    strokeDasharray="6 6"
-                  />
-                  <line
-                    x1="56"
-                    y1="105"
-                    x2="304"
-                    y2="105"
-                    stroke="#2D344B"
-                    strokeWidth="2"
-                    strokeDasharray="6 6"
-                  />
-                  <circle
-                    cx="180"
-                    cy="105"
-                    r="28"
-                    fill="#191D29"
-                    stroke="#DC2626"
-                    strokeWidth="2"
-                  />
-                  <circle
-                    cx="180"
-                    cy="105"
-                    r="35"
-                    fill="none"
-                    stroke="#00DD72"
-                    strokeWidth="1"
-                  />
-                  <rect
-                    x="171"
-                    y="93"
-                    width="18"
-                    height="24"
-                    rx="3"
-                    fill="#14161B"
-                    stroke="#DC2626"
-                    strokeWidth="2"
-                  />
-                  <rect x="174" y="96" width="12" height="5" rx="1" fill="#FFB347" />
-                  <circle cx="180" cy="34" r="5" fill="#00DD72" />
-                  <circle cx="180" cy="176" r="5" fill="#00DD72" />
-                  <circle cx="70" cy="105" r="5" fill="#00DD72" />
-                  <circle cx="290" cy="105" r="5" fill="#DC2626" />
-                  <text
-                    x="180"
-                    y="22"
-                    textAnchor="middle"
-                    fill="#9CA3AF"
-                    fontSize="10"
-                    fontFamily="monospace"
-                  >
+                  <text x="320" y="32" textAnchor="middle">
                     PROJECTS
                   </text>
-                  <text
-                    x="180"
-                    y="198"
-                    textAnchor="middle"
-                    fill="#9CA3AF"
-                    fontSize="10"
-                    fontFamily="monospace"
-                  >
-                    CONTACT
+                  <text x="320" y="256" textAnchor="middle">
+                    CONTACT_PLAZA
                   </text>
-                  <text
-                    x="70"
-                    y="92"
-                    textAnchor="middle"
-                    fill="#00DD72"
-                    fontSize="10"
-                    fontFamily="monospace"
-                  >
-                    astral-node
+                  <text x="112" y="122" textAnchor="middle" fill="var(--pcb-crimson)">
+                    ASTRAL-NODE
                   </text>
-                  <text
-                    x="290"
-                    y="92"
-                    textAnchor="middle"
-                    fill="#DC2626"
-                    fontSize="10"
-                    fontFamily="monospace"
-                  >
-                    SANDBOX
+                  <text x="528" y="122" textAnchor="middle">
+                    CIRCUIT
                   </text>
-                </svg>
-              </div>
-            </div>
+                  <text x="185" y="64" textAnchor="middle" opacity="0.75">
+                    OVERLOOK
+                  </text>
+                  <text x="458" y="222" textAnchor="middle" opacity="0.75">
+                    PROVING
+                  </text>
+                  <text x="20" y="262" opacity="0.6">
+                    ROUTE /drive · THREE.JS + RAPIER
+                  </text>
+                  <text x="620" y="262" textAnchor="end" fill="var(--pcb-crimson)">
+                    ENTER &gt;
+                  </text>
+                </g>
+              </svg>
+            </Link>
           </div>
         </div>
       </div>

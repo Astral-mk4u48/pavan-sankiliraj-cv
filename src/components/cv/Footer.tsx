@@ -1,11 +1,35 @@
+import Link from "next/link";
 import { SITE_CONFIG } from "@/data/portfolio";
 
 export function Footer() {
   return (
-    <footer className="border-t border-rule py-8">
-      <div className="mx-auto flex max-w-5xl flex-col gap-2 px-5 text-sm text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <p>© 2026 {SITE_CONFIG.name}</p>
-        <p>Built with Next.js, Three.js, and Rapier.</p>
+    <footer className="border-t border-hairline pb-20 pt-8 sm:pb-24">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <div className="font-mono text-xs text-ink-secondary">
+          © 2026 {SITE_CONFIG.name} · {SITE_CONFIG.location}
+        </div>
+        <div className="flex flex-wrap items-center gap-5 font-mono text-xs">
+          <a
+            href={`mailto:${SITE_CONFIG.email}`}
+            className="inline-flex min-h-10 items-center text-ink-secondary transition-colors hover:text-ink"
+          >
+            {SITE_CONFIG.email}
+          </a>
+          <a
+            href={SITE_CONFIG.githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-10 items-center text-ink-secondary transition-colors hover:text-ink"
+          >
+            GitHub
+          </a>
+          <Link
+            href="/drive"
+            className="inline-flex min-h-10 items-center text-accent transition-colors hover:text-accent-hover"
+          >
+            /drive
+          </Link>
+        </div>
       </div>
     </footer>
   );
