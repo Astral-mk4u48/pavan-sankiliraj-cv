@@ -183,19 +183,48 @@ export class CareerArea extends Area
         // Sort south -> north along the drivable strip
         lineGroups.sort((a, b) => b.position.z - a.position.z)
 
+        const removeUnusedGroup = (group) =>
+        {
+            const hideable = this.objects?.hideable
+            group.traverse((node) =>
+            {
+                node.visible = false
+                if(hideable)
+                {
+                    const idx = hideable.indexOf(node)
+                    if(idx !== -1) hideable.splice(idx, 1)
+                }
+            })
+            group.visible = false
+            group.removeFromParent()
+
+            if(this.objects?.items)
+            {
+                for(const obj of this.objects.items)
+                {
+                    if(obj.visual?.object3D === group)
+                    {
+                        const body = obj.physical?.body
+                        if(body && typeof body.setEnabled === 'function')
+                            body.setEnabled(false)
+                    }
+                }
+            }
+        }
+
         // Filter out the redundant overlapping parallel line (refLine.005) so 5 crisp milestones remain.
         const selectedGroups = []
         for(const group of lineGroups)
         {
             if(group.name.endsWith('005') && lineGroups.length > MILESTONES.length)
             {
-                group.visible = false
+                removeUnusedGroup(group)
                 continue
             }
             if(selectedGroups.length < MILESTONES.length)
                 selectedGroups.push(group)
             else
-                group.visible = false
+                removeUnusedGroup(group)
         }
 
         selectedGroups.forEach((group, idx) =>
