@@ -36,7 +36,29 @@ export class Achievements
         }
 
         this.globalProgress.update()
-        this.rewards.update()
+        this.rewards.update(true)
+        this.emitState()
+    }
+
+    emitState()
+    {
+        if(window.parent === window || !this.rewards || !this.globalProgress)
+            return
+
+        const unlockedPaints = []
+        this.rewards.items.forEach((item) =>
+        {
+            if(!item.locked)
+                unlockedPaints.push(item.name)
+        })
+
+        window.parent.postMessage({
+            type: 'folio-achievements-state',
+            achievedCount: this.globalProgress.achievedCount,
+            totalCount: this.globalProgress.totalCount,
+            unlockedPaints,
+            activePaint: this.rewards.current?.name || 'crimsonObsidian',
+        }, window.location.origin)
     }
 
     setStorage()
@@ -175,14 +197,14 @@ export class Achievements
         this.rewards.count = this.rewards.elements.length
 
         // Items
-        let i = 0
         for(const rewardElement of this.rewards.elements)
         {
             const item = {}
             item.name = rewardElement.dataset.name
+            item.label = rewardElement.dataset.label || item.name
             item.element = rewardElement
-            item.threshold = Math.round(i / (this.rewards.count - 1) * this.globalProgress.totalCount)
-            item.locked = true
+            item.threshold = parseInt(rewardElement.dataset.threshold || '0', 10)
+            item.locked = item.threshold > 0
             item.tooltipTextElement = item.element.querySelector('.js-tooltip strong')
 
             item.element.addEventListener('click', (event) =>
@@ -201,8 +223,6 @@ export class Achievements
                 this.rewards.default = item
 
             this.rewards.items.set(item.name, item)
-
-            i++
         }
 
         // Current
@@ -212,34 +232,31 @@ export class Achievements
         if(localRewardName)
         {
             const item = this.rewards.items.get(localRewardName)
-            if(item)
+            if(item && this.globalProgress.achievedCount >= item.threshold)
                 this.rewards.current = item
         }
         this.rewards.current.element.classList.add('is-active')
 
         // Set method
-        this.rewards.set = (itemName) =>
+        this.rewards.set = (itemName, silent = false) =>
         {
             const item = this.rewards.items.get(itemName)
 
-            if(item && !item.locked && item !== this.rewards.current)
+            if(item && !item.locked)
             {
+                const changed = item !== this.rewards.current
                 if(this.rewards.current)
-                {
                     this.rewards.current.element.classList.remove('is-active')
-                }
 
                 this.rewards.current = item
                 this.rewards.current.element.classList.add('is-active')
 
-                // Sound
-                this.sounds.paint.play()
+                if(changed && !silent)
+                    this.sounds.paint?.play()
 
-                // Event
                 this.events.trigger('rewardActiveChange', [ this.rewards.current ])
-
-                // Save
                 localStorage.setItem('achievementsReward', item.name)
+                this.emitState()
 
                 return true
             }
@@ -248,7 +265,7 @@ export class Achievements
         }
 
         // Update
-        this.rewards.update = () =>
+        this.rewards.update = (silent = false) =>
         {
             this.rewards.items.forEach(item =>
             {
@@ -259,8 +276,18 @@ export class Achievements
                     {
                         item.locked = false
                         item.element.classList.remove('is-locked')
-                        item.element.classList.remove('has-tooltip')
+                        if(!silent && window.parent !== window && item.threshold > 0)
+                        {
+                            window.parent.postMessage({
+                                type: 'folio-toast',
+                                id: `reward-${item.name}`,
+                                title: 'New Rover Finish Unlocked',
+                                message: item.label,
+                            }, window.location.origin)
+                        }
                     }
+                    if(item.tooltipTextElement)
+                        item.tooltipTextElement.textContent = item.label
                 }
                 // Lock
                 else
@@ -269,20 +296,15 @@ export class Achievements
                     {
                         item.locked = true
                         item.element.classList.add('is-locked')
-                        item.element.classList.add('has-tooltip')
 
                         if(item === this.rewards.current)
-                        {
-                            this.rewards.set(this.rewards.default.name)
-                        }
+                            this.rewards.set(this.rewards.default.name, true)
                     }
-                    item.tooltipTextElement.textContent = item.threshold
+                    if(item.tooltipTextElement)
+                        item.tooltipTextElement.textContent = item.threshold
 
-                    // Current should be locked (shouldn't happen but you never know)
                     if(item === this.rewards.current)
-                    {
-                        this.rewards.set(this.rewards.default.name)
-                    }
+                        this.rewards.set(this.rewards.default.name, true)
                 }
             })
         }
@@ -438,7 +460,8 @@ export class Achievements
                 if(!_silent)
                 {
                     this.globalProgress.update()
-                    this.rewards.update()
+                    this.rewards.update(false)
+                    this.emitState()
 
                     // Confetti
                     if(this.game.world.confetti)
@@ -451,31 +474,16 @@ export class Achievements
                     // Sound
                     this.sounds.achieve.play()
 
-                    // Notification
-                    const html = /* html */`
-                        <div class="top">
-                            <div class="title">${title}</div>
-                            <div class="progress">
-                                <div class="check-icon"></div>
-                                <span class="check"></span>
-                                <span class="current">${total}</span> / <span>${total}</span>
-                            </div>
-                        </div>
-                        <div class="bottom">
-                            <div class="description">${description}</div>
-                            <div class="open-icon"></div>
-                        </div>
-                    `
-
-                    this.game.notifications.show(
-                        html,
-                        'achievement',
-                        4,
-                        () => {
-                            this.game.inputs.interactiveButtons.clearItems()
-                            this.game.menu.open('achievements')
-                        }
-                    )
+                    // Telemetry Toast in parent shell
+                    if(window.parent !== window)
+                    {
+                        window.parent.postMessage({
+                            type: 'folio-toast',
+                            id: `ach-${name}-${total}`,
+                            title: 'Achievement Unlocked',
+                            message: title,
+                        }, window.location.origin)
+                    }
                 }
             }
         }
@@ -588,7 +596,8 @@ export class Achievements
         this.globalProgress.reset()
         this.storage.save()
         this.globalProgress.update()
-        this.rewards.update()
+        this.rewards.update(true)
+        this.emitState()
 
         const landingLeaveAchievement = this.groups.get('landingLeave')
         if(landingLeaveAchievement && this.game.world.areas.landing)

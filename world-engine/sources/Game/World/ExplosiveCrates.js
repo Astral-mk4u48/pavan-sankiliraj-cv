@@ -129,22 +129,66 @@ export class ExplosiveCrates
 
         this.sounds.triggerClick.play(crate.reference.position)
 
-        gsap.delayedCall(0.4, () =>
+        gsap.delayedCall(0.35, () =>
         {
+            const body = crate.object.physical?.body
+            const raw = body ? body.translation() : crate.reference.position
+            const blastPos = new THREE.Vector3(raw.x, Math.max(raw.y, 0.2), raw.z)
+
             // Sound
-            this.sounds.explosions[Math.floor(Math.random() * this.sounds.explosions.length)].play(crate.reference.position)
+            this.sounds.explosions[Math.floor(Math.random() * this.sounds.explosions.length)].play(blastPos)
 
-            // Explode
+            // Fireball shader + radial physics impulse (sends nearby crates flying & jolts rover)
             if(this.game.world.fireballs)
-                this.game.world.fireballs.create(crate.object.physical.body.translation())
+                this.game.world.fireballs.create(blastPos, 5.2, 6.5)
+            else
+                this.game.explosions.explode(blastPos, 6.5, 9)
 
-            // Disable
+            // Expanding ground shockwave ring flash + spark burst
+            const ringGeo = new THREE.RingGeometry(0.4, 0.85, 28)
+            const ringMat = new THREE.MeshBasicNodeMaterial({
+                color: new THREE.Color('#FF9F43'),
+                transparent: true,
+                opacity: 0.9,
+                side: THREE.DoubleSide,
+                depthWrite: false,
+            })
+            const ring = new THREE.Mesh(ringGeo, ringMat)
+            ring.rotation.x = -Math.PI * 0.5
+            ring.position.set(blastPos.x, 0.14, blastPos.z)
+            this.game.scene.add(ring)
+            gsap.to(ring.scale, { x: 8.5, y: 8.5, z: 1, duration: 0.48, ease: 'power2.out' })
+            gsap.to(ringMat, {
+                opacity: 0,
+                duration: 0.48,
+                ease: 'power2.out',
+                onComplete: () =>
+                {
+                    ring.removeFromParent()
+                    ringGeo.dispose()
+                    ringMat.dispose()
+                }
+            })
+
+            if(this.game.world.confetti)
+                this.game.world.confetti.pop(blastPos)
+
+            // Disable without calling removeRigidBody so reset() stays crash-free
             this.game.objects.disable(crate.object)
-            crate.object.visual.object3D.position.y += 100 // Hide the instance reference
+            crate.object.visual.object3D.position.y += 100
             crate.object.visual.object3D.needsUpdate = true
 
-            // Achievements
+            // Achievement + Telemetry Toast
             this.game.achievements.setProgress('explosiveCrates', crate.id)
+            if(window.parent !== window)
+            {
+                window.parent.postMessage({
+                    type: 'folio-toast',
+                    id: `tnt-${crate.id}`,
+                    title: 'TNT Detonated',
+                    message: 'Boom! Shockwave cleared nearby crates.',
+                }, window.location.origin)
+            }
         })
     }
 

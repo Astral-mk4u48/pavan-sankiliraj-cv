@@ -73,6 +73,9 @@ export class DayCycles extends Cycles
 
         if(this.game.map?.texture?.update)
             this.game.map.texture.update()
+
+        if(this.game.achievements)
+            this.game.achievements.setProgress('atmosphereShift', this.currentAtmosphere)
     }
 
     getKeyframesDescriptions()

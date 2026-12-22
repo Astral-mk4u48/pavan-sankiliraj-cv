@@ -745,10 +745,10 @@ export class Player
         if(distanceToCenter > 120)
             this.game.achievements.setProgress('sea', 1)
 
-        // Go high achievements
+        // Go high / stunt driver achievement
         const elevation = Math.floor(this.position.y)
-        if(this.game.achievements.groups.get('goHigh') && elevation > this.game.achievements.groups.get('goHigh').progress)
-            this.game.achievements.setProgress('goHigh', elevation)
+        if((this.boosting && this.game.physicalVehicle.xzSpeed > 18) || elevation > 3)
+            this.game.achievements.setProgress('stuntDriver', 1)
 
         // // Speed achievement
         // const speedKmPerHour = Math.floor(this.game.physicalVehicle.xzSpeed / 1000 * 3600)

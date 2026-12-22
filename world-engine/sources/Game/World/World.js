@@ -14,6 +14,7 @@ import { Bricks } from './Bricks.js'
 import { Trees } from './Trees.js'
 import { Bushes } from './Bushes.js'
 import { MeshDefaultMaterial } from '../Materials/MeshDefaultMaterial.js'
+import { Fireballs } from './Fireballs.js'
 import { ExplosiveCrates } from './ExplosiveCrates.js'
 import { Confetti } from './Confetti.js'
 import { Intro } from './Intro.js'
@@ -54,7 +55,8 @@ export class World
             this.windLines = new WindLines()
             this.confetti = new Confetti()
             this.leaves = new Leaves()
-            // Unused cataclysm/weather emitters disabled for frame-rate stability.
+            this.fireballs = new Fireballs()
+            // Unused heavy weather emitters remain disabled for frame-rate stability.
             this.bushes = new Bushes()
             this.birchTrees = new Trees('Birch Tree', this.game.resources.birchTreesVisualModel.scene, this.game.resources.birchTreesReferencesModel.scene.children, '#E8565C', '#FF8C7A')
             this.oakTrees = new Trees('Oak Tree', this.game.resources.oakTreesVisualModel.scene, this.game.resources.oakTreesReferencesModel.scene.children, '#5CA85F', '#94C96A')
