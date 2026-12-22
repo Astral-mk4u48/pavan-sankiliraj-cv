@@ -2,17 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { PROJECTS, SITE_CONFIG, type ProjectItem, type ProjectStatus } from "@/data/portfolio";
+import { SITE_CONFIG } from "@/data/portfolio";
+import type { BuildDossierItem } from "@/lib/github";
 
 interface AstralShellProps {
   open: boolean;
+  builds: BuildDossierItem[];
   theme: "light" | "dark";
   cadMode: boolean;
   onToggleOpen: () => void;
   onClose: () => void;
   onSetTheme: (theme: "light" | "dark") => void;
   onToggleCad: () => void;
-  onOpenProject: (project: ProjectItem) => void;
+  onOpenProject: (build: BuildDossierItem) => void;
   onLaunchDrive: () => void;
 }
 
@@ -21,13 +23,6 @@ interface TermLine {
   kind: "cmd" | "out" | "accent" | "warn";
   text: string;
 }
-
-const STATUS_TAG: Record<ProjectStatus, string> = {
-  Live: "[LIVE]",
-  Hardware: "[HW]",
-  Archived: "[ARCHIVED]",
-  "In Build": "[BUILD]",
-};
 
 const BASE_COMMANDS = [
   "help",
@@ -73,6 +68,7 @@ const INITIAL_LINES: TermLine[] = [
 
 export function AstralShell({
   open,
+  builds,
   theme,
   cadMode,
   onToggleOpen,
@@ -133,8 +129,8 @@ export function AstralShell({
     }
 
     if (head === "open") {
-      const match = PROJECTS.find((p) =>
-        p.slug.toLowerCase().startsWith(argPrefix),
+      const match = builds.find((b) =>
+        b.slug.toLowerCase().startsWith(argPrefix),
       );
       if (match) setInput(`open ${match.slug}`);
     }
@@ -165,12 +161,12 @@ export function AstralShell({
         { kind: "accent", text: "astral-sh commands:" },
         { kind: "out", text: "  help              List available commands" },
         { kind: "out", text: "  whoami            Profile, location & core stack" },
-        { kind: "out", text: "  projects | ls     List verified builds & status tags" },
+        { kind: "out", text: "  projects | ls     List synced builds & status tags" },
         { kind: "out", text: "  open <project>    Open verified URL or spec drawer" },
         { kind: "out", text: "  github            Open GitHub & list pinned repos" },
-        { kind: "out", text: "  drive             Launch 3D world at /drive" },
+        { kind: "out", text: "  drive             Full-load 3D world at /drive" },
         { kind: "out", text: "  theme light|dark  Switch Designer Gray / Obsidian" },
-        { kind: "out", text: "  cad | xray        Toggle Engineering CAD overlay" },
+        { kind: "out", text: "  cad | xray        Toggle architectural CAD grid" },
         { kind: "out", text: "  status | neofetch astral-node specs & telemetry link" },
         { kind: "out", text: "  contact           Copy me@pavan-sankiliraj.cv" },
         { kind: "out", text: "  clear             Clear terminal history" },
@@ -181,19 +177,19 @@ export function AstralShell({
         { kind: "out", text: `${SITE_CONFIG.education} · ${SITE_CONFIG.location}` },
         {
           kind: "out",
-          text: "Stack: Next.js, TypeScript, FastAPI, Supabase, Docker, Redis, ESP32-S3, C++",
+          text: "Focus: Robotics, CS&E & AI | astral-node | ESP32-S3 | Next.js & FastAPI",
         },
         {
           kind: "out",
-          text: "Leadership: Co-Executive & Student Central Technician Operator, Water the Willow",
+          text: "Leadership: CTO @ A4A · Co-Exec @ Water the Willow (501(c)(3))",
         },
       );
     } else if (cmd === "projects" || cmd === "ls") {
-      out.push({ kind: "accent", text: `Verified builds (${PROJECTS.length}):` });
-      for (const project of PROJECTS) {
+      out.push({ kind: "accent", text: `Synced builds (${builds.length}):` });
+      for (const b of builds) {
         out.push({
           kind: "out",
-          text: `  ${STATUS_TAG[project.status].padEnd(11, " ")} ${project.slug.padEnd(33, " ")} ${project.title}`,
+          text: `  [${b.status}]`.padEnd(12, " ") + `${b.slug.padEnd(33, " ")} ${b.title}`,
         });
       }
       out.push({
@@ -205,15 +201,15 @@ export function AstralShell({
       if (!target) {
         out.push({ kind: "warn", text: "Usage: open <project-slug>. Run 'projects' to list slugs." });
       } else {
-        const match = PROJECTS.find(
-          (p) =>
-            p.slug.toLowerCase() === target ||
-            p.title.toLowerCase().includes(target),
+        const match = builds.find(
+          (b) =>
+            b.slug.toLowerCase() === target ||
+            b.title.toLowerCase().includes(target),
         );
         if (!match) {
           out.push({ kind: "warn", text: `No build matched '${target}'. Run 'projects'.` });
         } else if (match.internalRoute) {
-          out.push({ kind: "accent", text: `Routing to ${match.internalRoute}...` });
+          out.push({ kind: "accent", text: "Launching 3D studio at /drive..." });
           append(out);
           onLaunchDrive();
           return;
@@ -227,7 +223,7 @@ export function AstralShell({
           onOpenProject(match);
           out.push({
             kind: "accent",
-            text: `Opened spec sheet for ${match.title} ${STATUS_TAG[match.status]}`,
+            text: `Opened spec sheet for ${match.title} [${match.status}]`,
           });
         }
       }
@@ -239,27 +235,28 @@ export function AstralShell({
         { kind: "out", text: "  multi-tenant-event-analytics Event & webhook platform" },
         { kind: "out", text: "  pavan-sankiliraj-cv         Editorial CV + /drive engine" },
         { kind: "out", text: "  aurahealth                  Rune Health full-stack app" },
+        { kind: "out", text: "  A4A                         America 4 Africa platform" },
         { kind: "out", text: "  Pavan-IoT-Bridge            ESP32-S3 hardware bridge" },
       );
     } else if (cmd === "drive") {
-      out.push({ kind: "accent", text: "Launching 3D studio at /drive..." });
+      out.push({ kind: "accent", text: "Loading /drive (full initialization)..." });
       append(out);
-      window.setTimeout(() => onLaunchDrive(), 140);
+      window.location.assign("/drive");
       return;
     } else if (cmd === "theme") {
       const mode = (args[0] ?? "").toLowerCase();
       if (mode === "light" || mode === "gray") {
         onSetTheme("light");
-        out.push({ kind: "accent", text: "Theme switched -> Designer Gray (light)" });
+        out.push({ kind: "accent", text: "Theme switched -> Designer Gray" });
       } else if (mode === "dark" || mode === "obsidian") {
         onSetTheme("dark");
-        out.push({ kind: "accent", text: "Theme switched -> Nocturnal Obsidian (dark)" });
+        out.push({ kind: "accent", text: "Theme switched -> Nocturnal Obsidian" });
       } else if (!mode) {
         const next = theme === "light" ? "dark" : "light";
         onSetTheme(next);
         out.push({
           kind: "accent",
-          text: `Theme toggled -> ${next === "light" ? "Designer Gray (light)" : "Nocturnal Obsidian (dark)"}`,
+          text: `Theme toggled -> ${next === "light" ? "Designer Gray" : "Nocturnal Obsidian"}`,
         });
       } else {
         out.push({ kind: "warn", text: "Usage: theme light | theme dark" });
@@ -268,7 +265,7 @@ export function AstralShell({
       onToggleCad();
       out.push({
         kind: "accent",
-        text: `CAD Blueprint Overlay -> ${!cadMode ? "ON" : "OFF"}`,
+        text: `CAD drafting overlay -> ${!cadMode ? "ON" : "OFF"}`,
       });
     } else if (cmd === "status" || cmd === "neofetch") {
       out.push(
@@ -276,7 +273,7 @@ export function AstralShell({
         { kind: "out", text: "  Hardware:  Dell Latitude 7480 (headless bare-metal)" },
         { kind: "out", text: "  OS:        Ubuntu 24.04 LTS x86_64" },
         { kind: "out", text: "  Memory:    32GB DDR4" },
-        { kind: "out", text: "  Storage:   1.6TB total" },
+        { kind: "out", text: "  Storage:   M.2 SATA + dual-bay 2TB HDD dock" },
         { kind: "out", text: "  Services:  Docker · Tailscale · PM2 · Upstash Redis" },
         { kind: "out", text: "  Telemetry: https://astral-node-telemetry.vercel.app" },
       );
@@ -315,44 +312,26 @@ export function AstralShell({
   };
 
   return (
-    <div
-      data-cad-label="DOCKED_SHELL · astral-sh"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-surface"
-    >
-      {/* Collapsed / header bar (40px) */}
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-surface">
+      {/* Collapsed / header bar (40px) — single prompt left, unclipped hint right */}
       <button
         type="button"
         aria-expanded={open}
         aria-controls="astral-sh-panel"
         onClick={onToggleOpen}
-        className="flex h-10 w-full cursor-pointer items-center justify-between gap-3 px-4 text-left font-mono text-xs transition-colors hover:bg-elevated sm:px-6"
+        className="flex h-10 w-full cursor-pointer items-center justify-between gap-4 px-4 text-left font-mono text-xs transition-colors hover:bg-elevated sm:px-6"
       >
         <div className="flex min-w-0 items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="h-2 w-2 shrink-0 bg-accent"
-          />
-          <span className="truncate text-ink">
-            pavan@astral-node:~$
-          </span>
+          <span aria-hidden="true" className="h-2 w-2 shrink-0 bg-accent" />
+          <span className="truncate text-ink">pavan@astral-node:~$</span>
           <span
             aria-hidden="true"
             className="astral-cursor-blink inline-block h-3.5 w-1.5 shrink-0 bg-accent"
           />
-          {cadMode ? (
-            <span className="hidden border border-accent px-1.5 py-0.5 text-[10px] text-accent sm:inline">
-              CAD
-            </span>
-          ) : null}
-          {theme === "dark" ? (
-            <span className="hidden border border-hairline px-1.5 py-0.5 text-[10px] text-ink-secondary sm:inline">
-              DARK
-            </span>
-          ) : null}
         </div>
 
-        <span className="shrink-0 whitespace-nowrap text-[11px] text-ink-secondary">
-          {open ? "Esc to collapse" : "Press / or click to open"}
+        <span className="shrink-0 whitespace-nowrap pr-0.5 text-[11px] text-ink-secondary">
+          {open ? "Esc to collapse" : "Press / or click"}
         </span>
       </button>
 

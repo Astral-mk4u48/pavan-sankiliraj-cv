@@ -1,14 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
 import { MotionConfig } from "framer-motion";
-import type { ProjectItem } from "@/data/portfolio";
+import type { BuildDossierItem } from "@/lib/github";
 import { BootSequence } from "@/components/cv/BootSequence";
 import { TopBar } from "@/components/cv/TopBar";
 import { HeroXRay } from "@/components/cv/HeroXRay";
-import { BuilderStory } from "@/components/cv/BuilderStory";
-import { BuildsShowcase } from "@/components/cv/BuildsShowcase";
+import { BioSection } from "@/components/cv/BioSection";
+import { BuildsWorkbench } from "@/components/cv/BuildsWorkbench";
+import { SkillsMatrix } from "@/components/cv/SkillsMatrix";
+import { HonorsLedger } from "@/components/cv/HonorsLedger";
 import { DrivePortal } from "@/components/cv/DrivePortal";
 import { Footer } from "@/components/cv/Footer";
 import { AstralShell } from "@/components/cv/AstralShell";
@@ -34,8 +35,17 @@ function getServerThemeSnapshot(): "light" | "dark" {
   return "light";
 }
 
-export function EditorialCvClient() {
-  const router = useRouter();
+interface EditorialCvClientProps {
+  builds: BuildDossierItem[];
+  syncMode: "live-isr" | "seed-fallback";
+  syncedAt: string;
+}
+
+export function EditorialCvClient({
+  builds,
+  syncMode,
+  syncedAt,
+}: EditorialCvClientProps) {
   const theme = useSyncExternalStore(
     subscribeTheme,
     getClientThemeSnapshot,
@@ -44,7 +54,7 @@ export function EditorialCvClient() {
   const [cadMode, setCadMode] = useState(false);
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [activeSpecProject, setActiveSpecProject] =
-    useState<ProjectItem | null>(null);
+    useState<BuildDossierItem | null>(null);
 
   const applyTheme = useCallback((next: "light" | "dark") => {
     document.documentElement.dataset.theme = next;
@@ -72,9 +82,10 @@ export function EditorialCvClient() {
     });
   }, []);
 
+  // Full document navigation guarantees 3D foliage/leaves initialize cleanly on /drive.
   const handleLaunchDrive = useCallback(() => {
-    router.push("/drive");
-  }, [router]);
+    window.location.assign("/drive");
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -124,12 +135,21 @@ export function EditorialCvClient() {
           onToggleTheme={handleToggleTheme}
           onToggleCad={handleToggleCad}
           onToggleTerminal={() => setTerminalOpen((open) => !open)}
+          onLaunchDrive={handleLaunchDrive}
         />
         <main id="main-content">
           <HeroXRay />
-          <BuilderStory />
-          <BuildsShowcase onOpenSpecs={setActiveSpecProject} />
-          <DrivePortal />
+          <BioSection />
+          <BuildsWorkbench
+            builds={builds}
+            syncMode={syncMode}
+            syncedAt={syncedAt}
+            onOpenSpecs={setActiveSpecProject}
+            onLaunchDrive={handleLaunchDrive}
+          />
+          <SkillsMatrix />
+          <HonorsLedger />
+          <DrivePortal onLaunchDrive={handleLaunchDrive} />
         </main>
         <Footer />
       </div>
@@ -138,9 +158,11 @@ export function EditorialCvClient() {
       <ProjectSpecModal
         project={activeSpecProject}
         onClose={() => setActiveSpecProject(null)}
+        onLaunchDrive={handleLaunchDrive}
       />
       <AstralShell
         open={terminalOpen}
+        builds={builds}
         theme={theme}
         cadMode={cadMode}
         onToggleOpen={() => setTerminalOpen((open) => !open)}
