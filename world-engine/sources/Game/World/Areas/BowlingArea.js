@@ -5,7 +5,17 @@ import { clamp, lerp, remapClamp } from '../../utilities/maths.js'
 import gsap from 'gsap'
 import { color, float, Fn, instancedBufferAttribute, instanceIndex, max, min, mix, positionGeometry, sin, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl'
 import { InstancedGroup } from '../../InstancedGroup.js'
+import { MeshDefaultMaterial } from '../../Materials/MeshDefaultMaterial.js'
 import { Area } from './Area.js'
+
+const PROVING_GROUNDS = {
+    corridorZ: 50.5,
+    rampX: 0.0,
+    speedTrapX: 7.5,
+    stackX: -8.5,
+    resetPad: { x: 13.5, z: 53.8 },
+    halfSpanZ: 3.1,
+}
 
 export class BowlingArea extends Area
 {
@@ -17,7 +27,7 @@ export class BowlingArea extends Area
         if(this.game.debug.active)
         {
             this.debugPanel = this.game.debug.panel.addFolder({
-                title: '🎳 Bowling',
+                title: '🎯 Proving Grounds',
                 expanded: false,
             })
         }
@@ -31,6 +41,7 @@ export class BowlingArea extends Area
         this.setScreen()
         this.setBumpers()
         this.setJukebox()
+        this.setProvingGrounds()
         this.setAchievement()
     }
 
@@ -479,11 +490,17 @@ export class BowlingArea extends Area
         // Interactive point
         this.game.interactivePoints.create(
             this.references.items.get('jukeboxInteractivePoint')[0].position,
-            'Change song',
+            'Astral Jukebox',
             InteractivePoints.ALIGN_LEFT,
             InteractivePoints.STATE_CONCEALED,
             () =>
             {
+                if(window.parent !== window)
+                {
+                    window.parent.postMessage({ type: 'folio-open-jukebox' }, window.location.origin)
+                    return
+                }
+
                 if(this.game.audio.mute.active)
                     this.game.audio.mute.deactivate()
 
@@ -515,6 +532,453 @@ export class BowlingArea extends Area
         }
     }
 
+    getGroundY(x, z)
+    {
+        try
+        {
+            const ray = new this.game.RAPIER.Ray({ x, y: 8.0, z }, { x: 0, y: -1, z: 0 })
+            const hit = this.game.physics.world.castRay(ray, 12.0, true)
+            if(hit)
+            {
+                const hitY = 8.0 - hit.timeOfImpact
+                if(Number.isFinite(hitY) && hitY > -0.5 && hitY < 3.0)
+                    return Math.max(0, hitY)
+            }
+        }
+        catch
+        {
+            // Fall back safely to flat ground plane.
+        }
+        return 0
+    }
+
+    createPoleLightClone(bodyColor, glassColor)
+    {
+        const scene = this.game.resources.poleLightsModel?.scene
+        const source = scene?.children?.find((child) => child.children?.length >= 2)
+        if(!source)
+            return null
+
+        const group = new THREE.Group()
+        const bodyMat = new MeshDefaultMaterial({
+            colorNode: color(bodyColor),
+            hasCoreShadows: true,
+            hasDropShadows: true,
+            hasLightBounce: true,
+            hasFog: true,
+            hasWater: false,
+        })
+        const glassMat = new THREE.MeshBasicNodeMaterial({
+            color: new THREE.Color(glassColor),
+        })
+
+        for(const child of source.children)
+        {
+            if(!child.isMesh)
+                continue
+            const mesh = child.clone()
+            mesh.visible = true
+            mesh.castShadow = child.name.startsWith('body')
+            mesh.receiveShadow = child.name.startsWith('body')
+            mesh.material = child.name.startsWith('glass') ? glassMat : bodyMat
+            group.add(mesh)
+        }
+
+        // Offset so y=0 sits flush at the bottom of the pillar.
+        group.updateMatrixWorld(true)
+        const box = new THREE.Box3().setFromObject(group)
+        if(Number.isFinite(box.min.y))
+        {
+            for(const child of group.children)
+                child.position.y -= box.min.y
+        }
+
+        return { group, glassMat }
+    }
+
+    setProvingGrounds()
+    {
+        this.provingGrounds = {
+            group: new THREE.Group(),
+            bricks: [],
+            airtime: 0,
+            lastAirtimeToast: -10,
+            lastSpeedToast: -10,
+            previousPlayerX: null,
+            speedBeamMat: null,
+        }
+        this.provingGrounds.group.name = 'astralProvingGrounds'
+        this.game.scene.add(this.provingGrounds.group)
+
+        const { corridorZ, rampX, speedTrapX, stackX, resetPad, halfSpanZ } = PROVING_GROUNDS
+        const groundAtRamp = this.getGroundY(rampX, corridorZ)
+        const groundAtGate = this.getGroundY(speedTrapX, corridorZ)
+        const groundAtStack = this.getGroundY(stackX, corridorZ)
+        const groundAtReset = this.getGroundY(resetPad.x, resetPad.z)
+
+        // 1) Stunt ramp — clone the real 3D `jump` mesh from areasModel (circuit)
+        const circuitNode = this.game.resources.areasModel?.scene?.children?.find((c) => c.name.startsWith('circuit'))
+        const sourceJump = circuitNode?.getObjectByName('jump')
+        if(sourceJump?.geometry)
+        {
+            const rampGeo = sourceJump.geometry.clone()
+            // Bake circuit jump's native scale & rotation so local axes are upright.
+            const bakeMatrix = new THREE.Matrix4().compose(
+                new THREE.Vector3(0, 0, 0),
+                sourceJump.quaternion.clone(),
+                sourceJump.scale.clone()
+            )
+            rampGeo.applyMatrix4(bakeMatrix)
+            // Rotate so the jump's long slope axis lies along X (East entry -> West launch).
+            rampGeo.computeBoundingBox()
+            const preSize = new THREE.Vector3()
+            rampGeo.boundingBox.getSize(preSize)
+            if(preSize.z > preSize.x)
+                rampGeo.rotateY(Math.PI * 0.5)
+
+            // Normalize dimensions to a crisp, drivable ramp (~6.8 long x 1.75 tall x 5.2 wide).
+            rampGeo.computeBoundingBox()
+            const box = rampGeo.boundingBox
+            const size = new THREE.Vector3()
+            const center = new THREE.Vector3()
+            box.getSize(size)
+            box.getCenter(center)
+            rampGeo.translate(-center.x, -box.min.y, -center.z)
+            const sx = size.x > 0.01 ? 6.8 / size.x : 1
+            const sy = size.y > 0.01 ? 1.75 / size.y : 1
+            const sz = size.z > 0.01 ? 5.2 / size.z : 1
+            rampGeo.scale(sx, sy, sz)
+
+            // Ensure the low entry lip faces East (+X) and high launch lip faces West (-X).
+            const posAttr = rampGeo.attributes.position
+            let eastSum = 0, eastCount = 0, westSum = 0, westCount = 0
+            for(let i = 0; i < posAttr.count; i++)
+            {
+                const vx = posAttr.getX(i)
+                const vy = posAttr.getY(i)
+                if(vx > 1.8) { eastSum += vy; eastCount++ }
+                else if(vx < -1.8) { westSum += vy; westCount++ }
+            }
+            const eastAvg = eastCount ? eastSum / eastCount : 0
+            const westAvg = westCount ? westSum / westCount : 0
+            if(eastAvg > westAvg)
+                rampGeo.rotateY(Math.PI)
+
+            rampGeo.computeVertexNormals()
+            rampGeo.computeBoundingBox()
+
+            const rampMat = new MeshDefaultMaterial({
+                colorNode: color('#2D3445'),
+                hasCoreShadows: true,
+                hasDropShadows: true,
+                hasLightBounce: true,
+                hasFog: true,
+                hasWater: false,
+            })
+            const rampMesh = new THREE.Mesh(rampGeo, rampMat)
+            rampMesh.visible = true
+            rampMesh.castShadow = true
+            rampMesh.receiveShadow = true
+
+            // Subtle Rose Dusk side edge trim rails so ramp silhouette reads crisply at dusk.
+            const railGeo = new THREE.BoxGeometry(6.5, 0.08, 0.14)
+            const railMat = new THREE.MeshBasicNodeMaterial({
+                color: new THREE.Color('#E8799B'),
+            })
+            const railTilt = Math.atan2(1.72, 6.6)
+            for(const side of [ -1, 1 ])
+            {
+                const rail = new THREE.Mesh(railGeo, railMat)
+                rail.position.set(0, 0.88, side * 2.52)
+                rail.rotation.z = -railTilt
+                rampMesh.add(rail)
+            }
+
+            // Build explicit Uint32Array index array for Rapier trimesh safety.
+            const posArray = new Float32Array(posAttr.array)
+            let indexArray
+            if(rampGeo.index)
+            {
+                indexArray = new Uint32Array(rampGeo.index.array)
+            }
+            else
+            {
+                indexArray = new Uint32Array(posAttr.count)
+                for(let i = 0; i < posAttr.count; i++)
+                    indexArray[i] = i
+            }
+
+            this.game.objects.add(
+                { model: rampMesh, updateMaterials: false, castShadow: true, receiveShadow: true },
+                {
+                    type: 'fixed',
+                    position: { x: rampX, y: groundAtRamp, z: corridorZ },
+                    friction: 0.65,
+                    colliders: [
+                        { shape: 'trimesh', parameters: [ posArray, indexArray ], category: 'floor', friction: 0.65 },
+                    ],
+                }
+            )
+        }
+
+        // Launch lip framing pillars + glowing arch bar
+        const archX = rampX - 3.4
+        const launchLeft = this.createPoleLightClone('#282F40', '#E8799B')
+        const launchRight = this.createPoleLightClone('#282F40', '#E8799B')
+        if(launchLeft && launchRight)
+        {
+            launchLeft.group.position.set(archX, groundAtRamp, corridorZ - halfSpanZ)
+            launchRight.group.position.set(archX, groundAtRamp, corridorZ + halfSpanZ)
+            this.provingGrounds.group.add(launchLeft.group, launchRight.group)
+
+            const archBeam = new THREE.Mesh(
+                new THREE.BoxGeometry(0.18, 0.16, halfSpanZ * 2),
+                new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#E8799B') })
+            )
+            archBeam.position.set(archX, groundAtRamp + 3.42, corridorZ)
+            this.provingGrounds.group.add(archBeam)
+        }
+
+        // 2) Speed-trap sensor gate along the straightaway leading into the ramp
+        const gateLeft = this.createPoleLightClone('#262D3E', '#22D3EE')
+        const gateRight = this.createPoleLightClone('#262D3E', '#22D3EE')
+        if(gateLeft && gateRight)
+        {
+            gateLeft.group.position.set(speedTrapX, groundAtGate, corridorZ - 3.0)
+            gateRight.group.position.set(speedTrapX, groundAtGate, corridorZ + 3.0)
+            this.provingGrounds.group.add(gateLeft.group, gateRight.group)
+
+            const beamMat = new THREE.MeshBasicNodeMaterial({
+                color: new THREE.Color('#22D3EE'),
+                transparent: true,
+                opacity: 0.72,
+            })
+            this.provingGrounds.speedBeamMat = beamMat
+            const beam = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 5.85), beamMat)
+            beam.position.set(speedTrapX, groundAtGate + 1.55, corridorZ)
+            this.provingGrounds.group.add(beam)
+        }
+
+        // 3) Smashable 4-3-2-1 pyramid cloned from the real beveled bricksModel asset
+        const bricksScene = this.game.resources.bricksModel?.scene
+        const sourceBrick = bricksScene?.children?.find((c) => c.isMesh)
+        if(sourceBrick?.geometry)
+        {
+            const obsidianMat = new MeshDefaultMaterial({
+                colorNode: color('#323A4C'),
+                hasCoreShadows: true,
+                hasDropShadows: true,
+                hasLightBounce: true,
+                hasFog: true,
+                hasWater: false,
+            })
+            const crimsonMat = new MeshDefaultMaterial({
+                colorNode: color('#B8293D'),
+                hasCoreShadows: true,
+                hasDropShadows: true,
+                hasLightBounce: true,
+                hasFog: true,
+                hasWater: false,
+            })
+
+            const brickGeo = sourceBrick.geometry
+            const halfW = 0.56
+            const halfH = 0.38
+            const halfL = 0.75
+            const spacingZ = 1.58
+            const layerH = 0.78
+
+            const rows = [ 4, 3, 2, 1 ]
+            let idx = 0
+            for(let r = 0; r < rows.length; r++)
+            {
+                const count = rows[r]
+                const y = groundAtStack + halfH + r * layerH
+                const startZ = corridorZ - ((count - 1) * spacingZ) * 0.5
+                for(let c = 0; c < count; c++)
+                {
+                    const z = startZ + c * spacingZ
+                    const mesh = new THREE.Mesh(brickGeo, (r + c) % 2 === 0 ? obsidianMat : crimsonMat)
+                    mesh.castShadow = true
+                    mesh.receiveShadow = true
+
+                    const brickObj = this.game.objects.add(
+                        { model: mesh, updateMaterials: false, castShadow: true, receiveShadow: true },
+                        {
+                            type: 'dynamic',
+                            position: { x: stackX, y, z },
+                            friction: 0.65,
+                            restitution: 0.15,
+                            mass: 0.04,
+                            sleeping: true,
+                            colliders: [
+                                { shape: 'cuboid', parameters: [ halfW, halfH, halfL ], category: 'object' },
+                            ],
+                            waterGravityMultiplier: -1,
+                            contactThreshold: 12,
+                            onCollision: (force, position) =>
+                            {
+                                this.game.audio.groups.get('hitBrick')?.playRandomNext(force, position)
+                            },
+                        }
+                    )
+                    this.provingGrounds.bricks.push(brickObj)
+                    idx++
+                }
+            }
+        }
+
+        // 4) Styled Reset Arena floor trigger pad
+        const padGroup = new THREE.Group()
+        padGroup.position.set(resetPad.x, groundAtReset, resetPad.z)
+        const padBase = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.55, 1.72, 0.08, 24),
+            new MeshDefaultMaterial({
+                colorNode: color('#232939'),
+                hasCoreShadows: true,
+                hasDropShadows: true,
+                hasLightBounce: true,
+                hasFog: true,
+                hasWater: false,
+            })
+        )
+        padBase.position.y = 0.04
+        padBase.receiveShadow = true
+        padGroup.add(padBase)
+
+        const padRing = new THREE.Mesh(
+            new THREE.RingGeometry(1.22, 1.42, 32),
+            new THREE.MeshBasicNodeMaterial({
+                color: new THREE.Color('#E8799B'),
+                side: THREE.DoubleSide,
+            })
+        )
+        padRing.rotation.x = -Math.PI * 0.5
+        padRing.position.y = 0.09
+        padGroup.add(padRing)
+        this.provingGrounds.group.add(padGroup)
+
+        this.resetArenaInteractivePoint = this.game.interactivePoints.create(
+            new THREE.Vector3(resetPad.x, groundAtReset + 1.5, resetPad.z),
+            'Reset Arena',
+            InteractivePoints.ALIGN_LEFT,
+            InteractivePoints.STATE_CONCEALED,
+            () =>
+            {
+                this.resetProvingGrounds()
+            },
+            () =>
+            {
+                this.game.inputs.interactiveButtons.addItems(['interact'])
+            },
+            () =>
+            {
+                this.game.inputs.interactiveButtons.removeItems(['interact'])
+            },
+            () =>
+            {
+                this.game.inputs.interactiveButtons.removeItems(['interact'])
+            }
+        )
+    }
+
+    resetProvingGrounds()
+    {
+        for(const brickObj of this.provingGrounds.bricks)
+            this.game.objects.resetObject(brickObj)
+
+        this.game.world.explosiveCrates?.resetProvingGrounds?.()
+        this.restart()
+
+        if(window.parent !== window)
+        {
+            window.parent.postMessage({
+                type: 'folio-toast',
+                id: `arena-reset-${Date.now()}`,
+                title: 'Arena Reset',
+                message: 'Proving Grounds targets & TNT restored.',
+            }, window.location.origin)
+        }
+    }
+
+    updateProvingGrounds()
+    {
+        if(!this.provingGrounds || !this.game.player)
+            return
+
+        const pos = this.game.player.position
+        const now = this.game.ticker.elapsed
+        const delta = this.game.ticker.delta || 0.016
+        const { corridorZ, speedTrapX, halfSpanZ } = PROVING_GROUNDS
+
+        // 1) Speed-trap sensor gate pass-through detection
+        if(this.provingGrounds.previousPlayerX !== null)
+        {
+            const prevX = this.provingGrounds.previousPlayerX
+            const crossed = (prevX > speedTrapX && pos.x <= speedTrapX) || (prevX < speedTrapX && pos.x >= speedTrapX)
+            const inLane = Math.abs(pos.z - corridorZ) <= halfSpanZ
+            if(crossed && inLane && now - this.provingGrounds.lastSpeedToast > 2.2)
+            {
+                this.provingGrounds.lastSpeedToast = now
+                const vel = this.game.physicalVehicle?.chassis?.physical?.body?.linvel?.()
+                const speedMs = vel ? Math.hypot(vel.x, vel.z) : 0
+                const kmh = Math.max(12, Math.round(speedMs * 3.6))
+
+                if(this.provingGrounds.speedBeamMat)
+                {
+                    this.provingGrounds.speedBeamMat.color.set('#FFFFFF')
+                    gsap.to(this.provingGrounds.speedBeamMat.color, {
+                        r: 0.133, g: 0.827, b: 0.933, duration: 0.45, overwrite: true,
+                    })
+                }
+
+                if(window.parent !== window)
+                {
+                    window.parent.postMessage({
+                        type: 'folio-toast',
+                        id: `speed-trap-${Date.now()}`,
+                        title: `SPEED TRAP // ${kmh} KM/H`,
+                        message: kmh >= 55 ? 'Boost velocity clocked!' : 'Hit Shift for boost!',
+                    }, window.location.origin)
+                }
+            }
+        }
+        this.provingGrounds.previousPlayerX = pos.x
+
+        // 2) Ramp airtime callout inside Proving Grounds bounds
+        const inArena = pos.x >= -24 && pos.x <= 28 && pos.z >= 42 && pos.z <= 76
+        if(inArena)
+        {
+            if(pos.y > 1.25)
+            {
+                this.provingGrounds.airtime += delta
+            }
+            else if(pos.y < 0.95)
+            {
+                if(this.provingGrounds.airtime >= 0.35 && now - this.provingGrounds.lastAirtimeToast > 2.0)
+                {
+                    this.provingGrounds.lastAirtimeToast = now
+                    const airtimeLabel = this.provingGrounds.airtime.toFixed(2)
+                    this.game.achievements?.setProgress('stuntDriver', 1)
+                    if(window.parent !== window)
+                    {
+                        window.parent.postMessage({
+                            type: 'folio-toast',
+                            id: `airtime-${Date.now()}`,
+                            title: `AIRTIME // ${airtimeLabel}s`,
+                            message: 'Astral Proving Grounds launch!',
+                        }, window.location.origin)
+                    }
+                }
+                this.provingGrounds.airtime = 0
+            }
+        }
+        else
+        {
+            this.provingGrounds.airtime = 0
+        }
+    }
+
     setAchievement()
     {
         this.events.on('boundingIn', () =>
@@ -528,6 +992,7 @@ export class BowlingArea extends Area
     update()
     {
         let showRestartInteractivePoint = false
+        this.updateProvingGrounds()
         
         // Screen position
         const targetX = clamp(this.game.player.position.x, this.screen.min, this.screen.max)

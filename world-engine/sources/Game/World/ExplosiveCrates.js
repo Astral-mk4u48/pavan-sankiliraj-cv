@@ -3,6 +3,16 @@ import gsap from 'gsap'
 import { Game } from '../Game.js'
 import { InstancedGroup } from '../InstancedGroup.js'
 
+// Two 3-crate TNT clusters flanking the Astral Proving Grounds ramp landing zone.
+const PROVING_GROUNDS_TNT_POSITIONS = [
+    { x: -11.2,  y: 0.5,  z: 48.0, rotY: 0.12 },
+    { x: -12.35, y: 0.5,  z: 48.0, rotY: -0.08 },
+    { x: -11.78, y: 1.52, z: 48.0, rotY: 0.05 },
+    { x: -11.2,  y: 0.5,  z: 53.0, rotY: -0.1 },
+    { x: -12.35, y: 0.5,  z: 53.0, rotY: 0.09 },
+    { x: -11.78, y: 1.52, z: 53.0, rotY: -0.04 },
+]
+
 export class ExplosiveCrates
 {
     constructor()
@@ -12,6 +22,17 @@ export class ExplosiveCrates
         // Base and references
         const [ base, references ] = InstancedGroup.getBaseAndReferencesFromInstances(this.game.resources.explosiveCratesModel.scene.children)
         this.references = references
+
+        // Append extra Proving Grounds TNT crates before creating InstancedGroup so instance count matches.
+        this.provingGroundsStartIndex = this.references.length
+        for(const spec of PROVING_GROUNDS_TNT_POSITIONS)
+        {
+            const ref = new THREE.Object3D()
+            ref.position.set(spec.x, spec.y, spec.z)
+            ref.rotation.y = spec.rotY || 0
+            ref.updateMatrix()
+            this.references.push(ref)
+        }
         
         // Setup base
         base.castShadow = true
@@ -30,6 +51,7 @@ export class ExplosiveCrates
         {
             const crate = {}
             crate.id = i
+            crate.isProvingGrounds = i >= this.provingGroundsStartIndex
             crate.exploded = false
             crate.reference = reference.clone()
             crate.object = this.game.objects.add(
@@ -190,6 +212,30 @@ export class ExplosiveCrates
                 }, window.location.origin)
             }
         })
+    }
+
+    resetProvingGrounds()
+    {
+        for(const crate of this.items)
+        {
+            if(!crate.isProvingGrounds)
+                continue
+
+            this.game.objects.resetObject(crate.object)
+            crate.exploded = false
+            crate.object.visual.object3D.position.copy(crate.object.physical.initialState.position)
+            crate.object.visual.object3D.quaternion.copy(crate.object.physical.initialState.rotation)
+            crate.object.visual.object3D.needsUpdate = true
+
+            this.game.ticker.wait(2, () =>
+            {
+                crate.object.physical.body.setEnabled(true)
+                if(crate.object.physical.initialState.sleeping)
+                    crate.object.physical.body.sleep()
+            })
+        }
+
+        this.instancedGroup.needsUpdate = true
     }
 
     reset()
