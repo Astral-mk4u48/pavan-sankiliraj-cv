@@ -15,16 +15,27 @@ const GATES = [
     { id: 4, label: 'CP 4',           x: -56.05, z: 70.52,  rotY: -Math.PI * 0.5, width: 9.6, isStart: false },
 ]
 
-// Full closed racetrack loop polyline for off-track auto-cancel detection
+// Complete closed racetrack centerline polyline covering every bend and outer loop
 const TRACK_LOOP = [
     [ -11.25, -0.47 ],
+    [ -11.25, -22.0 ],
+    [ 12.0,   -34.0 ],
     [ 37.06,  -47.82 ],
+    [ 54.0,   -64.0 ],
     [ 39.7,   -80.26 ],
+    [ -10.0,  -80.0 ],
     [ -15.45, -47.16 ],
     [ -38.17, -66.28 ],
+    [ -58.5,  -82.2 ],
+    [ -80.0,  -78.0 ],
+    [ -80.0,  -45.0 ],
     [ -61.81, -27.47 ],
     [ -60.84, 15.98 ],
+    [ -80.0,  40.0 ],
+    [ -78.0,  66.0 ],
     [ -56.05, 70.52 ],
+    [ -20.0,  44.0 ],
+    [ -11.25, 16.0 ],
     [ -11.25, -0.47 ],
 ]
 
@@ -103,6 +114,7 @@ export class AstralCircuitArea extends Area
         this.startTime = 0
         this.elapsedMs = 0
         this.offTrackSeconds = 0
+        this.blastGraceUntil = 0
         this.requireExitStart = false
         this.cleared = new Set()
         this.lastEmit = 0
@@ -469,6 +481,69 @@ export class AstralCircuitArea extends Area
         gate.stripMat.color.set(tintHex)
     }
 
+    notifyBlastGrace(seconds = 6.0)
+    {
+        this.blastGraceUntil = Math.max(this.blastGraceUntil, this.game.ticker.elapsed + seconds)
+        this.offTrackSeconds = 0
+    }
+
+    findClosestTrackPoint(x, z)
+    {
+        let bestDistSq = Infinity
+        let bestX = -11.25
+        let bestZ = -0.47
+        let bestTx = 0
+        let bestTz = -1
+
+        for(let i = 0; i < TRACK_LOOP.length - 1; i++)
+        {
+            const [ ax, az ] = TRACK_LOOP[i]
+            const [ bx, bz ] = TRACK_LOOP[i + 1]
+            const abx = bx - ax
+            const abz = bz - az
+            const lenSq = abx * abx + abz * abz
+            if(lenSq < 1e-6)
+                continue
+
+            const t = Math.max(0, Math.min(1, ((x - ax) * abx + (z - az) * abz) / lenSq))
+            const px = ax + t * abx
+            const pz = az + t * abz
+            const dx = x - px
+            const dz = z - pz
+            const dSq = dx * dx + dz * dz
+            if(dSq < bestDistSq)
+            {
+                bestDistSq = dSq
+                bestX = px
+                bestZ = pz
+                const len = Math.sqrt(lenSq)
+                bestTx = abx / len
+                bestTz = abz / len
+            }
+        }
+
+        return { x: bestX, z: bestZ, tx: bestTx, tz: bestTz }
+    }
+
+    recoverRoverOnTrack()
+    {
+        const pos = this.game.player?.position
+        if(!pos || !this.game.physicalVehicle)
+            return
+
+        const nearest = this.findClosestTrackPoint(pos.x, pos.z)
+        const yaw = Math.atan2(-nearest.tz, nearest.tx)
+        const safePos = new THREE.Vector3(nearest.x, 2.0, nearest.z)
+        this.game.physicalVehicle.moveTo(safePos, yaw)
+        const body = this.game.physicalVehicle.chassis?.physical?.body
+        if(body)
+        {
+            body.setLinvel({ x: 0, y: 0, z: 0 }, true)
+            body.setAngvel({ x: 0, y: 0, z: 0 }, true)
+        }
+        this.notifyBlastGrace(3.0)
+    }
+
     distanceToTrack(x, z)
     {
         let minDist = Infinity
@@ -615,22 +690,30 @@ export class AstralCircuitArea extends Area
         const pos = this.game.player.position
         const now = this.game.ticker.elapsed
 
-        // Auto-cancel active lap if rover leaves the racetrack bounds for > 5 seconds
+        // Auto-cancel active lap only if rover genuinely leaves the track (> 26u for >= 8s),
+        // skipping accumulation during TNT blast / recovery grace windows.
         if(this.active)
         {
-            const distToTrack = this.distanceToTrack(pos.x, pos.z)
-            if(distToTrack > 18)
+            if(now < this.blastGraceUntil)
             {
-                this.offTrackSeconds += (this.game.ticker.delta || 0.016)
-                if(this.offTrackSeconds >= 5.0)
-                {
-                    this.cancelLap('Left the racetrack bounds.')
-                    return
-                }
+                this.offTrackSeconds = 0
             }
             else
             {
-                this.offTrackSeconds = 0
+                const distToTrack = this.distanceToTrack(pos.x, pos.z)
+                if(distToTrack > 26)
+                {
+                    this.offTrackSeconds += (this.game.ticker.delta || 0.016)
+                    if(this.offTrackSeconds >= 8.0)
+                    {
+                        this.cancelLap('Left the racetrack bounds.')
+                        return
+                    }
+                }
+                else
+                {
+                    this.offTrackSeconds = 0
+                }
             }
         }
 

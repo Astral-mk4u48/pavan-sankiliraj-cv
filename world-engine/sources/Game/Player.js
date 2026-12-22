@@ -547,20 +547,29 @@ export class Player
                 if(typeof callback === 'function')
                     callback()
 
-                // Find respawn safely
-                const respawn = (respawnName ? this.game.respawns.getByName(respawnName) : this.game.respawns.getClosest(this.position))
-                    || this.game.respawns.getDefault()
-
-                if(respawn)
+                // During an active race, in-place / default resets recover upright on the track
+                // without kicking the player out of their lap.
+                if(!respawnName && this.game.world?.areas?.circuit?.active)
                 {
-                    const safePos = respawn.position.clone()
-                    safePos.y = Math.max(safePos.y, 1.8)
-                    this.game.physicalVehicle.moveTo(safePos, respawn.rotation)
-                    const body = this.game.physicalVehicle.chassis?.physical?.body
-                    if(body)
+                    this.game.world.areas.circuit.recoverRoverOnTrack()
+                }
+                else
+                {
+                    // Find respawn safely
+                    const respawn = (respawnName ? this.game.respawns.getByName(respawnName) : this.game.respawns.getClosest(this.position))
+                        || this.game.respawns.getDefault()
+
+                    if(respawn)
                     {
-                        body.setLinvel({ x: 0, y: 0, z: 0 }, true)
-                        body.setAngvel({ x: 0, y: 0, z: 0 }, true)
+                        const safePos = respawn.position.clone()
+                        safePos.y = Math.max(safePos.y, 1.8)
+                        this.game.physicalVehicle.moveTo(safePos, respawn.rotation)
+                        const body = this.game.physicalVehicle.chassis?.physical?.body
+                        if(body)
+                        {
+                            body.setLinvel({ x: 0, y: 0, z: 0 }, true)
+                            body.setAngvel({ x: 0, y: 0, z: 0 }, true)
+                        }
                     }
                 }
             }

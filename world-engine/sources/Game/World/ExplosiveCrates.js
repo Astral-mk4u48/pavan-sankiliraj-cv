@@ -152,10 +152,12 @@ export class ExplosiveCrates
 
         crate.exploded = true
 
+        this.game.world?.areas?.circuit?.notifyBlastGrace?.(6.0)
         this.sounds.triggerClick.play(crate.reference.position)
 
         gsap.delayedCall(0.35, () =>
         {
+            this.game.world?.areas?.circuit?.notifyBlastGrace?.(6.0)
             const body = crate.object.physical?.body
             const raw = body ? body.translation() : crate.reference.position
             const blastPos = new THREE.Vector3(raw.x, Math.max(raw.y, 0.2), raw.z)

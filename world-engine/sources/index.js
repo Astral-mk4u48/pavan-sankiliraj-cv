@@ -51,7 +51,6 @@ window.addEventListener('message', (event) =>
     }
     else if(data.type === 'folio-reset')
     {
-        game.world?.areas?.circuit?.cancelLap?.()
         if(game.player && game.physicalVehicle)
         {
             if(game.reveal && game.reveal.step < 1)
