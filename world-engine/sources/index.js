@@ -15,6 +15,20 @@ window.addEventListener('pointerdown', () =>
     window.focus()
 })
 
+// Forward [T] hotkey from iframe to parent to open astral-node terminal.
+window.addEventListener('keydown', (event) =>
+{
+    if(event.code === 'KeyT' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey)
+    {
+        if(game.reveal && game.reveal.step >= 1 && game.modals?.state !== 1 && game.menu?.state !== 1)
+        {
+            event.preventDefault()
+            if(window.parent !== window)
+                window.parent.postMessage({ type: 'folio-open-terminal' }, window.location.origin)
+        }
+    }
+})
+
 // Parent <-> iframe postMessage bridge for HUD controls, teleport, and audio.
 window.addEventListener('message', (event) =>
 {
@@ -104,6 +118,52 @@ window.addEventListener('message', (event) =>
     else if(data.type === 'folio-request-state')
     {
         game.achievements?.emitState?.()
+        game.world?.dataShards?.emitState?.()
+        game.world?.areas?.circuit?.emitState?.()
+        if(window.parent !== window && game.physicalVehicle)
+        {
+            window.parent.postMessage({
+                type: 'folio-boost-state',
+                overdrive: Boolean(game.physicalVehicle.overdrive),
+                lowGravity: Boolean(game.physicalVehicle.lowGravity),
+            }, window.location.origin)
+        }
+    }
+    else if(data.type === 'folio-achievement' && typeof data.name === 'string')
+    {
+        game.achievements?.setProgress?.(data.name, data.value ?? 1)
+    }
+    else if(data.type === 'folio-toggle-boost')
+    {
+        if(game.physicalVehicle?.setOverdrive)
+        {
+            const next = typeof data.active === 'boolean' ? data.active : !game.physicalVehicle.overdrive
+            game.physicalVehicle.setOverdrive(next)
+            if(window.parent !== window)
+            {
+                window.parent.postMessage({
+                    type: 'folio-boost-state',
+                    overdrive: Boolean(game.physicalVehicle.overdrive),
+                    lowGravity: Boolean(game.physicalVehicle.lowGravity),
+                }, window.location.origin)
+            }
+        }
+    }
+    else if(data.type === 'folio-toggle-gravity')
+    {
+        if(game.physicalVehicle?.setLowGravity)
+        {
+            const next = typeof data.active === 'boolean' ? data.active : !game.physicalVehicle.lowGravity
+            game.physicalVehicle.setLowGravity(next)
+            if(window.parent !== window)
+            {
+                window.parent.postMessage({
+                    type: 'folio-boost-state',
+                    overdrive: Boolean(game.physicalVehicle.overdrive),
+                    lowGravity: Boolean(game.physicalVehicle.lowGravity),
+                }, window.location.origin)
+            }
+        }
     }
     else if(data.type === 'folio-set-muted')
     {

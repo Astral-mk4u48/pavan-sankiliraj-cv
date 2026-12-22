@@ -68,4 +68,23 @@ export default
         'Teleport using the Studio Map.',
         1
     ],
+    [
+        'circuitRacer',
+        'Circuit Racer',
+        'Complete a full timed lap on Astral Circuit.',
+        1
+    ],
+    [
+        'shardHunter',
+        'Shard Hunter',
+        'Recover all 8 Astral Data Shards across the island.',
+        8,
+        true
+    ],
+    [
+        'rootAccess',
+        'Root Access',
+        'Open the astral-node Linux Terminal.',
+        1
+    ],
 ]

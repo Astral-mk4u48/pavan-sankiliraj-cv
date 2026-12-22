@@ -50,8 +50,8 @@ const MAP_GRADES = {
 }
 
 // Inactive monuments on the base orthographic render to blend softly out.
+// Note: altar is now the active Robotics Overlook landmark on the East Island.
 const INACTIVE_MASKS = [
-    { x: 75.34, z: -27.95, radius: 52, kind: 'water' }, // Altar lava ring
     { x: 52.46, z: -11.96, radius: 42, kind: 'land' },  // BehindTheScene grid
     { x: 70.55, z: 9.94,   radius: 44, kind: 'land' },  // Achievements monument
 ]
@@ -101,9 +101,11 @@ export class Map
             { name: 'SPAWN', respawnName: 'landing', subtitle: 'Pavan Sankiliraj' },
             { name: 'PROJECTS', respawnName: 'projects', subtitle: '10 Featured Builds' },
             { name: 'TIMELINE', respawnName: 'career', subtitle: '2024–2027 Journey' },
-            { name: 'ASTRAL-NODE LAB', respawnName: 'lab', subtitle: 'Homelab & DRSEF' },
+            { name: 'ASTRAL-NODE LAB', respawnName: 'lab', subtitle: 'Homelab & Terminal [T]' },
             { name: 'CONTACT PLAZA', respawnName: 'social', subtitle: '6 Interactive Uplinks' },
             { name: 'PROVING GROUNDS', respawnName: 'bowling', subtitle: 'Ramp, Speed Trap & TNT' },
+            { name: 'ASTRAL CIRCUIT', respawnName: 'circuit', subtitle: 'Time-Trial Lap Timer' },
+            { name: 'ROBOTICS OVERLOOK', respawnName: 'overlook', subtitle: 'Hardware Spec Scan' },
         ]
 
         for(const item of this.locations.items)
@@ -250,7 +252,7 @@ export class Map
                 ctx.stroke()
             }
 
-            // 5) Crisp beacon rings around each of the 6 active zone coordinates
+            // 5) Crisp beacon rings around each of the 9 active zone coordinates
             const zoneColors = {
                 landing: p.accent,
                 projects: p.accent,
@@ -258,6 +260,8 @@ export class Map
                 lab: p.lab,
                 social: p.accent,
                 bowling: p.proving,
+                circuit: '#E8799B',
+                overlook: '#22D3EE',
             }
             for(const item of this.locations.items)
             {
@@ -282,9 +286,28 @@ export class Map
                 ctx.stroke()
             }
 
+            // 5b) Subtle glowing diamond markers for uncollected Data Shards
+            const uncollectedShards = this.game.world?.dataShards?.getUncollected?.() || []
+            for(const shard of uncollectedShards)
+            {
+                const [sx, sy] = toPx(shard.x, shard.z)
+                ctx.save()
+                ctx.translate(sx, sy)
+                ctx.rotate(Math.PI * 0.25)
+                ctx.fillStyle = 'rgba(34, 211, 238, 0.72)'
+                ctx.strokeStyle = '#121622'
+                ctx.lineWidth = 2
+                ctx.fillRect(-5, -5, 10, 10)
+                ctx.strokeRect(-5, -5, 10, 10)
+                ctx.restore()
+            }
+
+            const shardCount = this.game.world?.dataShards?.getCollectedCount?.() ?? 0
+            const shardTotal = this.game.world?.dataShards?.getTotalCount?.() ?? 8
+
             // 6) Header stamp
             ctx.fillStyle = 'rgba(12, 15, 24, 0.78)'
-            ctx.fillRect(28, 28, 560, 88)
+            ctx.fillRect(28, 28, 610, 88)
             ctx.fillStyle = p.accent
             ctx.fillRect(28, 28, 6, 88)
             ctx.fillStyle = p.label
@@ -292,7 +315,7 @@ export class Map
             ctx.fillText('PAVAN SANKILIRAJ // STUDIO MAP', 52, 66)
             ctx.fillStyle = p.sub
             ctx.font = '600 15px monospace'
-            ctx.fillText('6 ACTIVE ZONES  ·  CLICK ANY PIN TO TELEPORT', 52, 95)
+            ctx.fillText(`8 ACTIVE ZONES  ·  SHARDS ${shardCount}/${shardTotal}  ·  CLICK ANY PIN`, 52, 95)
 
             // 7) Compass rose bottom-left
             ctx.fillStyle = 'rgba(12, 15, 24, 0.65)'
@@ -330,6 +353,14 @@ export class Map
                 this.texture.element.src = url
                 this.texture.element.classList.add('is-visible')
             }
+        }
+
+        this.texture.invalidate = () =>
+        {
+            this.texture.cache = Object.create(null)
+            this.texture.previousKey = null
+            if(this.modal.isOpen)
+                this.texture.update()
         }
 
         this.texture.update = () =>

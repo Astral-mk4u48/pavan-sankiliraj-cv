@@ -13,18 +13,15 @@ import {
   SPOTIFY_PLAYLIST_URL,
   toSpotifyEmbedUrl,
 } from "@/components/world/jukeboxConfig";
+import AstralTerminalModal, {
+  type TerminalZoneId,
+} from "@/components/world/AstralTerminalModal";
 
 interface WorldCanvasProps {
   onExit: () => void;
 }
 
-type WaypointId =
-  | "landing"
-  | "projects"
-  | "career"
-  | "lab"
-  | "bowling"
-  | "social";
+type WaypointId = TerminalZoneId;
 type AtmosphereId = "roseDusk" | "goldenDay" | "midnightLab";
 type PaintId =
   | "crimsonObsidian"
@@ -59,14 +56,52 @@ const WAYPOINTS: Waypoint[] = [
   { id: "landing", label: "Spawn", note: "PAVAN SANKILIRAJ" },
   { id: "projects", label: "Projects", note: `${PROJECTS.length} builds` },
   { id: "career", label: "Floor Timeline", note: "2024–2027" },
-  { id: "lab", label: "astral-node Lab", note: "Homelab + DRSEF" },
+  { id: "lab", label: "astral-node Lab", note: "Terminal [T]" },
+  { id: "circuit", label: "Astral Circuit", note: "Time-trial" },
+  { id: "overlook", label: "Robotics Overlook", note: "Hardware scan" },
   {
     id: "bowling",
     label: "Proving Grounds",
-    note: "Ramp, speed trap & TNT",
+    note: "Ramp & TNT",
   },
   { id: "social", label: "Contact Plaza", note: "6 pedestals" },
 ];
+
+const OVERLOOK_SPECS = [
+  {
+    tag: "DRSEF 2026–2027",
+    title: "Morphing Lattice Tumbleweed Rover",
+    detail:
+      "AI-optimized compliant lattice shell designed for wind-driven planetary locomotion across rough terrain.",
+    slug: "morphing-lattice-tumbleweed-rover",
+    accent: "#E8799B",
+  },
+  {
+    tag: "TSA HARDWARE MODEL",
+    title: "ESP32-S3 StarkCore Display",
+    detail:
+      "Embedded microcontroller dashboard with radial telemetry UI, live sensor polling, and custom C++ firmware.",
+    slug: "esp32-microcontroller-frameworks",
+    accent: "#22D3EE",
+  },
+  {
+    tag: "INFRASTRUCTURE",
+    title: "ReBoot Servers & astral-node",
+    detail:
+      "Self-hosted headless Ubuntu 24.04 LTS homelab orchestrating Docker, PM2, 1.6TB storage, and Tailscale mesh.",
+    slug: "astral-node-telemetry",
+    accent: "#00DD72",
+  },
+];
+
+function formatLapTime(ms: number | null): string {
+  if (ms === null || !Number.isFinite(ms)) return "--:--.--";
+  const totalSec = ms / 1000;
+  const mins = Math.floor(totalSec / 60);
+  const secs = Math.floor(totalSec % 60);
+  const cs = Math.floor((totalSec - Math.floor(totalSec)) * 100);
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${String(cs).padStart(2, "0")}`;
+}
 
 const SPOTIFY_EMBED_URL = toSpotifyEmbedUrl(SPOTIFY_PLAYLIST_URL);
 
@@ -139,6 +174,7 @@ const DISCORD_HANDLE = "m4ku48";
 type ModalState =
   | { kind: "project"; project: ProjectItem }
   | { kind: "contact"; target: "email" | "message" | "github" }
+  | { kind: "overlook" }
   | null;
 
 interface ContactResult {
@@ -164,12 +200,31 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
   const [jukeboxOpen, setJukeboxOpen] = useState(false);
   const [jukeboxMounted, setJukeboxMounted] = useState(false);
   const [modal, setModal] = useState<ModalState>(null);
+  const [terminalOpen, setTerminalOpen] = useState(false);
   const [atmosphere, setAtmosphere] = useState<AtmosphereId>("roseDusk");
   const [paint, setPaint] = useState<PaintId>("crimsonObsidian");
   const [unlockedPaints, setUnlockedPaints] = useState<PaintId[]>(BASE_PAINTS);
   const [achievedCount, setAchievedCount] = useState(0);
-  const [totalAchievements, setTotalAchievements] = useState(10);
+  const [totalAchievements, setTotalAchievements] = useState(13);
   const [visitedZones, setVisitedZones] = useState<WaypointId[]>(["landing"]);
+  const [shardsCount, setShardsCount] = useState(0);
+  const [shardsTotal, setShardsTotal] = useState(8);
+  const [overdriveUnlocked, setOverdriveUnlocked] = useState(false);
+  const [overdrive, setOverdrive] = useState(false);
+  const [lowGravity, setLowGravity] = useState(false);
+  const [circuitState, setCircuitState] = useState<{
+    active: boolean;
+    elapsedMs: number;
+    bestMs: number | null;
+    checkpointsCleared: number;
+    totalCheckpoints: number;
+  }>({
+    active: false,
+    elapsedMs: 0,
+    bestMs: null,
+    checkpointsCleared: 0,
+    totalCheckpoints: 4,
+  });
   const [toastQueue, setToastQueue] = useState<ToastItem[]>([]);
   const [contextLost, setContextLost] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
@@ -450,10 +505,60 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
     window.setTimeout(focusIframe, 20);
   }, [focusIframe]);
 
+  const handleOpenTerminal = useCallback(() => {
+    setStarted(true);
+    setDrawerOpen(false);
+    setTerminalOpen(true);
+    sendToWorld(
+      { type: "folio-achievement", name: "rootAccess", value: 1 },
+      false,
+    );
+  }, [sendToWorld]);
+
+  const handleCloseTerminal = useCallback(() => {
+    setTerminalOpen(false);
+    window.setTimeout(focusIframe, 20);
+  }, [focusIframe]);
+
+  const handleToggleBoost = useCallback(() => {
+    sendToWorld({ type: "folio-toggle-boost" }, false);
+  }, [sendToWorld]);
+
+  const handleToggleGravity = useCallback(() => {
+    sendToWorld({ type: "folio-toggle-gravity" }, false);
+  }, [sendToWorld]);
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable);
+
+      if (
+        event.code === "KeyT" &&
+        !event.repeat &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !typing &&
+        started
+      ) {
+        event.preventDefault();
+        if (terminalOpen) {
+          handleCloseTerminal();
+        } else {
+          handleOpenTerminal();
+        }
+        return;
+      }
+
       if (event.key === "Escape" && !event.repeat) {
-        if (modal) {
+        if (terminalOpen) {
+          handleCloseTerminal();
+        } else if (modal) {
           handleCloseModal();
         } else if (drawerOpen) {
           handleCloseDrawer();
@@ -484,6 +589,17 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
         totalCount?: unknown;
         unlockedPaints?: unknown;
         activePaint?: unknown;
+        active?: unknown;
+        elapsedMs?: unknown;
+        bestMs?: unknown;
+        checkpointsCleared?: unknown;
+        totalCheckpoints?: unknown;
+        count?: unknown;
+        total?: unknown;
+        overdriveUnlocked?: unknown;
+        overdrive?: unknown;
+        lowGravity?: unknown;
+        goals?: unknown;
       };
 
       if (msg.type === "folio-exit-cv") {
@@ -577,6 +693,33 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
       } else if (msg.type === "folio-open-jukebox") {
         setJukeboxMounted(true);
         setJukeboxOpen(true);
+      } else if (msg.type === "folio-open-terminal") {
+        handleOpenTerminal();
+      } else if (msg.type === "folio-open-overlook") {
+        setModal({ kind: "overlook" });
+      } else if (msg.type === "folio-circuit-state") {
+        setCircuitState({
+          active: Boolean(msg.active),
+          elapsedMs: typeof msg.elapsedMs === "number" ? msg.elapsedMs : 0,
+          bestMs: typeof msg.bestMs === "number" ? msg.bestMs : null,
+          checkpointsCleared:
+            typeof msg.checkpointsCleared === "number"
+              ? msg.checkpointsCleared
+              : 0,
+          totalCheckpoints:
+            typeof msg.totalCheckpoints === "number"
+              ? msg.totalCheckpoints
+              : 4,
+        });
+      } else if (msg.type === "folio-shards-state") {
+        if (typeof msg.count === "number") setShardsCount(msg.count);
+        if (typeof msg.total === "number") setShardsTotal(msg.total);
+        if (typeof msg.overdriveUnlocked === "boolean") {
+          setOverdriveUnlocked(msg.overdriveUnlocked);
+        }
+      } else if (msg.type === "folio-boost-state") {
+        if (typeof msg.overdrive === "boolean") setOverdrive(msg.overdrive);
+        if (typeof msg.lowGravity === "boolean") setLowGravity(msg.lowGravity);
       }
     };
 
@@ -595,11 +738,15 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
     handleCloseDrawer,
     handleCollapseJukebox,
     handleCloseModal,
+    handleCloseTerminal,
+    handleOpenTerminal,
     jukeboxOpen,
     markZoneVisited,
     modal,
     onExit,
     sendToWorld,
+    started,
+    terminalOpen,
   ]);
 
   const drsefHighlight =
@@ -778,6 +925,43 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
             </svg>
           </button>
         </div>
+
+        {/* Non-blocking Live Lap Timer HUD during active Astral Circuit lap */}
+        <AnimatePresence>
+          {circuitState.active ? (
+            <motion.div
+              key="circuit-lap-hud"
+              initial={{ opacity: 0, y: -12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.18 }}
+              className="fixed inset-x-0 top-16 flex justify-center px-4"
+            >
+              <div
+                style={{ borderColor: `${accent}88` }}
+                className="flex items-center gap-4 rounded-full border bg-[#101420]/94 px-5 py-2 font-mono text-xs text-white shadow-[0_8px_24px_rgba(0,0,0,0.5)] backdrop-blur-md"
+              >
+                <span>
+                  <span className="text-[#94A3B8]">LAP </span>
+                  <span className="font-bold text-white">
+                    {formatLapTime(circuitState.elapsedMs)}
+                  </span>
+                </span>
+                <span className="text-[#475569]">|</span>
+                <span>
+                  <span className="text-[#94A3B8]">BEST </span>
+                  <span style={{ color: accent }}>
+                    {formatLapTime(circuitState.bestMs)}
+                  </span>
+                </span>
+                <span className="text-[#475569]">|</span>
+                <span className="text-[#22D3EE]">
+                  CP {circuitState.checkpointsCleared}/{circuitState.totalCheckpoints}
+                </span>
+              </div>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
 
         {/* Queued HUD Telemetry Toasts with dynamic atmosphere accent */}
         <AnimatePresence mode="wait">
@@ -1031,25 +1215,65 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-1.5 border-t border-[#2A3142] pt-3">
+                  <div className="border-t border-[#2A3142] pt-3">
+                    <div className="flex items-center justify-between font-mono text-[11px]">
+                      <span className="text-[#94A3B8]">Data Shards</span>
+                      <span style={{ color: accent }}>
+                        {shardsCount} / {shardsTotal}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#1A1F2B]">
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{
+                            width: `${(shardsCount / shardsTotal) * 100}%`,
+                            backgroundColor: "#22D3EE",
+                          }}
+                        />
+                      </div>
+                      {overdriveUnlocked ? (
+                        <button
+                          type="button"
+                          onClick={handleToggleBoost}
+                          className={`cursor-pointer rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                            overdrive
+                              ? "border-[#22D3EE] bg-[#22D3EE]/20 text-[#22D3EE]"
+                              : "border-[#2A3142] bg-[#1A1F2B] text-[#CBD5E1]"
+                          }`}
+                        >
+                          {overdrive ? "Overdrive ON" : "Overdrive"}
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-1.5 border-t border-[#2A3142] pt-3">
                     <button
                       type="button"
                       onClick={handleOpenMap}
-                      className="inline-flex min-h-[38px] cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-[#2A3142] bg-[#1A1F2B] px-2 text-xs font-medium text-white transition-colors hover:border-[#CBD5E1]"
+                      className="inline-flex min-h-[38px] cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-[#2A3142] bg-[#1A1F2B] px-1.5 text-[11px] font-medium text-white transition-colors hover:border-[#CBD5E1]"
                     >
-                      Map [N]
+                      Map
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleOpenTerminal}
+                      className="inline-flex min-h-[38px] cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-[#2A3142] bg-[#1A1F2B] px-1.5 text-[11px] font-medium text-[#22D3EE] transition-colors hover:border-[#22D3EE]"
+                    >
+                      SSH [T]
                     </button>
                     <button
                       type="button"
                       onClick={handleReset}
-                      className="inline-flex min-h-[38px] cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-[#2A3142] bg-[#1A1F2B] px-2 text-xs font-medium text-white transition-colors hover:border-[#D92638]"
+                      className="inline-flex min-h-[38px] cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-[#2A3142] bg-[#1A1F2B] px-1.5 text-[11px] font-medium text-white transition-colors hover:border-[#D92638]"
                     >
-                      Reset [R]
+                      Reset
                     </button>
                     <button
                       type="button"
                       onClick={() => handleOpenMenu("home")}
-                      className="inline-flex min-h-[38px] cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-[#2A3142] bg-[#1A1F2B] px-2 text-xs font-medium text-white transition-colors hover:border-[#CBD5E1]"
+                      className="inline-flex min-h-[38px] cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-[#2A3142] bg-[#1A1F2B] px-1.5 text-[11px] font-medium text-white transition-colors hover:border-[#CBD5E1]"
                     >
                       Menu
                     </button>
@@ -1175,7 +1399,7 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                   ? `0 14px 38px rgba(0,0,0,0.58), 0 0 22px ${accent}22`
                   : "0 8px 24px rgba(0,0,0,0.4)",
               }}
-              className={`w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-xl border bg-[#121622]/94 p-3 text-[#F8F9FA] backdrop-blur-md transition-all duration-200 ${
+              className={`max-h-[calc(100svh-5.5rem)] w-[min(360px,calc(100vw-2rem))] overflow-auto rounded-xl border bg-[#121622]/94 p-3 text-[#F8F9FA] backdrop-blur-md transition-all duration-200 ${
                 jukeboxOpen
                   ? "pointer-events-auto visible translate-y-0 opacity-100"
                   : "pointer-events-none invisible translate-y-2 opacity-0"
@@ -1245,10 +1469,13 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                 style={{ borderColor: `${accent}44` }}
               >
                 <iframe
-                  title="Spotify Playlist Player"
+                  title="Spotify Portfolio Songs Player"
                   src={SPOTIFY_EMBED_URL}
+                  style={{ borderRadius: "12px" }}
                   width="100%"
-                  height="152"
+                  height="352"
+                  frameBorder={0}
+                  allowFullScreen
                   allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
                   loading="lazy"
                   className="block w-full border-0"
@@ -1334,42 +1561,120 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
           ) : null}
         </AnimatePresence>
 
-        {/* Project & Contact Modals */}
+        {/* Project, Overlook & Contact Modals */}
         <AnimatePresence>
+          {terminalOpen ? (
+            <AstralTerminalModal
+              accent={accent}
+              shardsCount={shardsCount}
+              shardsTotal={shardsTotal}
+              bestLapMs={circuitState.bestMs}
+              overdrive={overdrive}
+              lowGravity={lowGravity}
+              onClose={handleCloseTerminal}
+              onTeleport={handleTeleport}
+              onToggleBoost={handleToggleBoost}
+              onToggleGravity={handleToggleGravity}
+              onOpenProject={(project) => setModal({ kind: "project", project })}
+            />
+          ) : null}
           {modal ? (
             <motion.div
               key={
                 modal.kind === "project"
                   ? modal.project.slug
-                  : `contact-${modal.target}`
+                  : modal.kind === "overlook"
+                    ? "overlook-modal"
+                    : `contact-${modal.target}`
               }
               role="dialog"
               aria-modal="false"
               aria-label={
                 modal.kind === "project"
                   ? modal.project.title
-                  : modal.target === "email"
-                    ? "Email contact"
-                    : modal.target === "message"
-                      ? "Direct Message"
-                      : "GitHub profile"
+                  : modal.kind === "overlook"
+                    ? "Robotics Overlook Hardware Specs"
+                    : modal.target === "email"
+                      ? "Email contact"
+                      : modal.target === "message"
+                        ? "Direct Message"
+                        : "GitHub profile"
               }
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 12 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               style={
-                modal.kind === "contact"
+                modal.kind !== "project"
                   ? { borderColor: `${accent}88` }
                   : undefined
               }
               className={`pointer-events-auto fixed inset-x-0 bottom-0 max-h-[82svh] overflow-auto rounded-t-xl border p-4 shadow-[0_12px_36px_rgba(0,0,0,0.5)] sm:inset-x-auto sm:bottom-5 sm:right-5 sm:max-h-[88svh] sm:w-[400px] sm:rounded-lg sm:p-5 ${
-                modal.kind === "contact"
+                modal.kind !== "project"
                   ? "bg-[#14171F]/96 text-[#F8F9FA] backdrop-blur-md"
                   : "border-rule bg-surface text-ink"
               }`}
             >
-              {modal.kind === "project" ? (
+              {modal.kind === "overlook" ? (
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <h2 className="text-lg font-semibold text-white">
+                        Robotics Overlook
+                      </h2>
+                      <p
+                        className="mt-0.5 font-mono text-xs"
+                        style={{ color: "#22D3EE" }}
+                      >
+                        Physical builds &amp; hardware lab
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCloseModal}
+                      className="inline-flex min-h-10 cursor-pointer items-center whitespace-nowrap rounded-md border border-[#2A3142] px-3 text-sm font-medium text-[#CBD5E1] transition-colors hover:border-[#CBD5E1] hover:text-white"
+                    >
+                      Close
+                    </button>
+                  </div>
+                  <div className="space-y-2.5">
+                    {OVERLOOK_SPECS.map((spec) => {
+                      const match = PROJECTS.find((p) => p.slug === spec.slug);
+                      return (
+                        <div
+                          key={spec.slug}
+                          className="rounded-lg border border-[#252D3F] bg-[#0F131E] p-3"
+                        >
+                          <p
+                            className="font-mono text-[10px] font-semibold"
+                            style={{ color: spec.accent }}
+                          >
+                            {spec.tag}
+                          </p>
+                          <h3 className="mt-0.5 text-sm font-semibold text-white">
+                            {spec.title}
+                          </h3>
+                          <p className="mt-1 text-xs leading-relaxed text-[#CBD5E1]">
+                            {spec.detail}
+                          </p>
+                          {match ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setModal({ kind: "project", project: match })
+                              }
+                              style={{ color: spec.accent }}
+                              className="mt-2 cursor-pointer font-mono text-[11px] underline decoration-current/40 underline-offset-2 hover:text-white"
+                            >
+                              Inspect build details &rarr;
+                            </button>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : modal.kind === "project" ? (
                 <div>
                   <div className="flex items-start justify-between gap-4">
                     <div>
