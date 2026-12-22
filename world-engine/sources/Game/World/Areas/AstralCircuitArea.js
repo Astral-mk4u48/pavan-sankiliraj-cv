@@ -272,7 +272,7 @@ export class AstralCircuitArea extends Area
         {
             const gateGroup = new THREE.Group()
             gateGroup.position.set(spec.x, 0, spec.z)
-            gateGroup.rotation.y = spec.rotY
+            gateGroup.rotation.y = spec.rotY + Math.PI * 0.5
 
             const accentHex = spec.isStart ? '#E8799B' : '#22D3EE'
 
