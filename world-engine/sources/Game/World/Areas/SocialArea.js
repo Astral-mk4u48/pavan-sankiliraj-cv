@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu'
 import { color, uniform, vec3 } from 'three/tsl'
 import { InteractivePoints } from '../../InteractivePoints.js'
 import { MeshDefaultMaterial } from '../../Materials/MeshDefaultMaterial.js'
+import { cloneStyledModel } from '../../CustomModelStyle.js'
 import { Area } from './Area.js'
 
 function createLabelCanvasTexture(title, subtitle, accentHex)
@@ -122,13 +123,20 @@ export class SocialArea extends Area
         centerBase.receiveShadow = true
         baseGroup.add(centerBase)
 
-        const crystal = new THREE.Mesh(
-            new THREE.OctahedronGeometry(0.36, 0),
-            new THREE.MeshBasicNodeMaterial({ colorNode: vec3(0.91, 0.47, 0.61).mul(1.3) })
-        )
-        crystal.position.y = 0.92
-        baseGroup.add(crystal)
-        this.sculptures.push({ group: crystal, baseY: 0.92, phase: 0, rotSpeed: 0.65, bobAmp: 0.08 })
+        const emblemScene = this.game.resources.customEmblemModel?.scene
+        const emblem = emblemScene
+            ? cloneStyledModel(emblemScene, {
+                primaryColor: '#252B3B',
+                accentColor: '#E8799B',
+                targetHeight: 0.95,
+            })
+            : new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.36, 0),
+                new THREE.MeshBasicNodeMaterial({ colorNode: vec3(0.91, 0.47, 0.61).mul(1.3) })
+            )
+        emblem.position.y = emblemScene ? 0.56 : 0.92
+        baseGroup.add(emblem)
+        this.sculptures.push({ group: emblem, baseY: emblem.position.y, phase: 0, rotSpeed: 0.65, bobAmp: 0.08 })
 
         this.game.scene.add(baseGroup)
         this.objects.hideable.push(baseGroup)

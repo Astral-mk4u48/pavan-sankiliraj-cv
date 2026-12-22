@@ -16,10 +16,35 @@ export class LandingArea extends Area
         this.localTime = uniform(0)
 
         this.setLetters()
+        this.purgeOrphanedProps()
         this.setKiosk()
         this.setControls()
         this.setBonfire()
         this.setAchievement()
+    }
+
+    purgeOrphanedProps()
+    {
+        const tokens = [ 'gamepad', 'phone', 'controller' ]
+        for(const obj of this.objects.items)
+        {
+            const visual = obj.visual?.object3D
+            const lower = (visual?.name || '').toLowerCase()
+            if(tokens.some((tok) => lower.includes(tok)))
+            {
+                if(visual)
+                {
+                    const idx = this.objects.hideable?.indexOf(visual) ?? -1
+                    if(idx !== -1) this.objects.hideable.splice(idx, 1)
+                    visual.visible = false
+                    visual.traverse((n) => { n.visible = false })
+                    visual.removeFromParent()
+                }
+                const body = obj.physical?.body
+                if(body && typeof body.setEnabled === 'function')
+                    body.setEnabled(false)
+            }
+        }
     }
 
     setLetters()

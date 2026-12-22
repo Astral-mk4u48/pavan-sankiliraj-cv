@@ -35,6 +35,33 @@ export class Respawns
 
             this.items.set(name, item)
         }
+
+        // Move circuit spawn onto the starting grid facing the Start/Finish gantry (clear of podium)
+        const circuit = this.items.get('circuit')
+        if(circuit)
+        {
+            circuit.position.set(-13.71, 2.25, 6.2)
+            circuit.rotation = 0
+        }
+
+        // Position Proving Grounds spawn on the 100% dry tan plaza facing West (-X)
+        const bowling = this.items.get('bowling')
+        if(bowling)
+        {
+            bowling.position.set(15.5, 2.0, 58.0)
+            bowling.rotation = Math.PI
+        }
+
+        // Position Robotics Overlook spawn on the open flat south approach facing North (-Z)
+        const altar = this.items.get('altar')
+        if(altar)
+        {
+            this.items.set('overlook', {
+                name: 'overlook',
+                position: new THREE.Vector3(75.2, 2.0, -17.5),
+                rotation: Math.PI * 0.5,
+            })
+        }
     }
 
     getByName(name)

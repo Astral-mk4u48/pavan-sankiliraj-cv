@@ -3,14 +3,14 @@ import gsap from 'gsap'
 import { Game } from '../Game.js'
 import { InstancedGroup } from '../InstancedGroup.js'
 
-// Two 3-crate TNT clusters flanking the Astral Proving Grounds ramp landing zone.
+// Two 3-crate TNT clusters flanking the 100% dry tan-plaza Proving Grounds landing zone (z = 58.0)
 const PROVING_GROUNDS_TNT_POSITIONS = [
-    { x: -11.2,  y: 0.5,  z: 48.0, rotY: 0.12 },
-    { x: -12.35, y: 0.5,  z: 48.0, rotY: -0.08 },
-    { x: -11.78, y: 1.52, z: 48.0, rotY: 0.05 },
-    { x: -11.2,  y: 0.5,  z: 53.0, rotY: -0.1 },
-    { x: -12.35, y: 0.5,  z: 53.0, rotY: 0.09 },
-    { x: -11.78, y: 1.52, z: 53.0, rotY: -0.04 },
+    { x: -8.8,  y: 0.5,  z: 55.8, rotY: 0.1 },
+    { x: -9.95, y: 0.5,  z: 55.8, rotY: -0.06 },
+    { x: -9.38, y: 1.52, z: 55.8, rotY: 0.04 },
+    { x: -8.8,  y: 0.5,  z: 60.2, rotY: -0.08 },
+    { x: -9.95, y: 0.5,  z: 60.2, rotY: 0.07 },
+    { x: -9.38, y: 1.52, z: 60.2, rotY: -0.05 },
 ]
 
 export class ExplosiveCrates

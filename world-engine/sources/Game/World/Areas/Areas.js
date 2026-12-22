@@ -1,9 +1,11 @@
 import { Game } from '../../Game.js'
+import { AstralCircuitArea } from './AstralCircuitArea.js'
 import { BowlingArea } from './BowlingArea.js'
 import { CareerArea } from './CareerArea.js'
 import { LabArea } from './LabArea.js'
 import { LandingArea } from './LandingArea.js'
 import { ProjectsArea } from './ProjectsArea.js'
+import { RoboticsOverlookArea } from './RoboticsOverlookArea.js'
 import { SocialArea } from './SocialArea.js'
 
 export class Areas
@@ -12,13 +14,15 @@ export class Areas
     {
         this.game = Game.getInstance()
 
-        // Keep only Pavan's active portfolio zones; hide leftover areas.
+        // Active portfolio & gameplay zones across the island (Rocket Arena & legacy TV/cookie/toilet removed).
         const list = [
             [ 'bowling', BowlingArea ],
             [ 'career', CareerArea ],
+            [ 'circuit', AstralCircuitArea ],
             [ 'lab', LabArea ],
             [ 'landing', LandingArea ],
             [ 'projects', ProjectsArea ],
+            [ 'altar', RoboticsOverlookArea ],
             [ 'social', SocialArea ],
         ]
 
@@ -31,7 +35,8 @@ export class Areas
             {
                 if(child.name.startsWith(name))
                 {
-                    this[name] = new AreaClass(child)
+                    const key = name === 'altar' ? 'overlook' : name
+                    this[key] = new AreaClass(child)
                     matched = true
                     break
                 }
@@ -44,6 +49,7 @@ export class Areas
                 {
                     node.visible = false
                 })
+                child.removeFromParent()
             }
         }
     }
