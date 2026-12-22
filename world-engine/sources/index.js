@@ -92,6 +92,19 @@ window.addEventListener('message', (event) =>
         if(game.modals)
             game.modals.open('map')
     }
+    else if(data.type === 'folio-open-menu')
+    {
+        if(game.reveal && game.reveal.step < 1)
+            game.reveal.startExperience()
+        if(game.modals?.state === 1)
+            game.modals.close()
+        if(game.menu)
+            game.menu.open(typeof data.tab === 'string' ? data.tab : null)
+    }
+    else if(data.type === 'folio-request-state')
+    {
+        game.achievements?.emitState?.()
+    }
     else if(data.type === 'folio-set-muted')
     {
         if(game.audio?.mute)

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 720" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="720" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1E182B"/>
+      <stop offset="0.55" stop-color="#161926"/>
+      <stop offset="1" stop-color="#0E111B"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.38" r="0.5">
+      <stop offset="0" stop-color="#E8799B" stop-opacity="0.34"/>
+      <stop offset="0.6" stop-color="#7E63DC" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#0E111B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="road" x1="120" y1="540" x2="520" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2D3548"/>
+      <stop offset="1" stop-color="#3E4960"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="720" fill="url(#bg)"/>
+  <rect width="640" height="720" fill="url(#glow)"/>
+  <g stroke="#E8799B" stroke-opacity="0.12" stroke-width="1">
+    <path d="M0 140L640 500M0 240L640 600M0 340L640 700M0 440L500 720M140 0L640 280M0 40L640 400"/>
+    <path d="M640 140L0 500M640 240L0 600M640 340L0 700M640 40L0 400M500 0L0 280"/>
+  </g>
+  <!-- Stylized isometric island clearing -->
+  <polygon points="320,255 545,385 320,515 95,385" fill="#1F2838" stroke="#475569" stroke-width="2"/>
+  <polygon points="320,278 510,388 320,498 130,388" fill="url(#road)" stroke="#64748B" stroke-opacity="0.4" stroke-width="1.5"/>
+  <!-- 3D Letter blocks silhouette -->
+  <g font-family="monospace" font-weight="800" text-anchor="middle">
+    <text x="320" y="346" fill="#E03E4E" font-size="48" letter-spacing="8">PAVAN</text>
+    <text x="320" y="388" fill="#F3EEE8" font-size="30" letter-spacing="5">SANKILIRAJ</text>
+  </g>
+  <!-- Rover silhouette -->
+  <g transform="translate(274,408)">
+    <rect x="0" y="18" width="92" height="28" rx="6" fill="#2A3142" stroke="#E8799B" stroke-width="1.5"/>
+    <rect x="18" y="4" width="46" height="20" rx="4" fill="#3B4358"/>
+    <rect x="6" y="12" width="16" height="9" rx="2" fill="#D92638"/>
+    <circle cx="22" cy="48" r="11" fill="#11141E" stroke="#64748B" stroke-width="3"/>
+    <circle cx="70" cy="48" r="11" fill="#11141E" stroke="#64748B" stroke-width="3"/>
+    <circle cx="88" cy="28" r="3.5" fill="#FFD4C4"/>
+    <circle cx="14" cy="14" r="2.2" fill="#22D3EE"/>
+  </g>
+  <rect x="44" y="48" width="552" height="58" rx="8" fill="#11141E" fill-opacity="0.7" stroke="#E8799B" stroke-opacity="0.4"/>
+  <circle cx="72" cy="77" r="6" fill="#E8799B"/>
+  <text x="90" y="83" fill="#F3EEE8" font-family="monospace" font-size="20" font-weight="700" letter-spacing="2">ASTRAL STUDIO // ROSE DUSK</text>
+  <text x="320" y="610" fill="#CBD5E1" font-family="monospace" font-size="16" text-anchor="middle" letter-spacing="2">COPPELL, TX  ·  SYSTEMS &amp; WEB</text>
+  <text x="320" y="642" fill="#E8799B" font-family="monospace" font-size="13" text-anchor="middle" letter-spacing="3">INTERACTIVE 3D PORTFOLIO</text>
+</svg>
