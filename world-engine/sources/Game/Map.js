@@ -3,37 +3,64 @@ import { Game } from './Game.js'
 
 const MAP_PALETTES = {
     roseDusk: {
-        waterDeep: '#2A2F5C',
-        waterShallow: '#4E6E8E',
-        land: '#3F6A58',
-        path: '#B7A79B',
-        grid: 'rgba(255, 224, 232, 0.08)',
-        accent: '#E03E4E',
-        beacon: '#00DD72',
-        label: '#F3EEE8',
+        waterOuter: '#1C1E38',
+        waterMid: '#2B355B',
+        waterShallow: '#4E6B8A',
+        wave: 'rgba(232, 121, 155, 0.14)',
+        landOuter: '#2B4248',
+        landInner: '#365552',
+        contour: 'rgba(255, 224, 232, 0.12)',
+        foliageA: '#7A4260',
+        foliageB: '#496E5A',
+        path: '#6A6270',
+        pathEdge: '#3D3745',
+        grid: 'rgba(232, 121, 155, 0.08)',
+        accent: '#E8799B',
+        timeline: '#38BDF8',
+        lab: '#22D3EE',
+        tnt: '#F59E0B',
+        label: '#F8F4F2',
         sub: '#E6B8C4',
     },
     goldenDay: {
-        waterDeep: '#1E4E79',
-        waterShallow: '#42A8A8',
-        land: '#4FA06A',
-        path: '#D6C7B7',
+        waterOuter: '#1A4068',
+        waterMid: '#286E8E',
+        waterShallow: '#4EAAB0',
+        wave: 'rgba(255, 240, 212, 0.18)',
+        landOuter: '#448C63',
+        landInner: '#56A46E',
+        contour: 'rgba(255, 255, 255, 0.16)',
+        foliageA: '#3B7A4E',
+        foliageB: '#C77A65',
+        path: '#C7B8A5',
+        pathEdge: '#8A7A68',
         grid: 'rgba(255, 255, 255, 0.14)',
-        accent: '#D92638',
-        beacon: '#00DD72',
+        accent: '#E5A96D',
+        timeline: '#0284C7',
+        lab: '#0D9488',
+        tnt: '#D97706',
         label: '#FFFFFF',
-        sub: '#E6F2F5',
+        sub: '#F5E7D3',
     },
     midnightLab: {
-        waterDeep: '#101B38',
-        waterShallow: '#224570',
-        land: '#284C50',
-        path: '#6E7A8D',
-        grid: 'rgba(130, 185, 255, 0.10)',
-        accent: '#E03E4E',
-        beacon: '#00DD72',
+        waterOuter: '#0B1224',
+        waterMid: '#152A4A',
+        waterShallow: '#254C78',
+        wave: 'rgba(96, 165, 250, 0.16)',
+        landOuter: '#1A2D3C',
+        landInner: '#213B47',
+        contour: 'rgba(96, 165, 250, 0.14)',
+        foliageA: '#2C4268',
+        foliageB: '#224F5A',
+        path: '#445066',
+        pathEdge: '#273042',
+        grid: 'rgba(96, 165, 250, 0.10)',
+        accent: '#60A5FA',
+        timeline: '#22D3EE',
+        lab: '#34D399',
+        tnt: '#FBBF24',
         label: '#E6F0FF',
-        sub: '#9CB8E0',
+        sub: '#93B4E8',
     },
 }
 
@@ -62,7 +89,7 @@ export class Map
     init()
     {
         this.initiated = true
-        
+
         this.setLocations()
         this.setPlayer()
         this.setTexture()
@@ -77,11 +104,12 @@ export class Map
     {
         this.locations = {}
         this.locations.items = [
-            { name: 'Spawn — Pavan Sankiliraj', respawnName: 'landing', offset: { x: 0.0, y: 0.0 } },
-            { name: 'Projects Boulevard', respawnName: 'projects', offset: { x: 0.0, y: -0.02 } },
-            { name: 'astral-node Lab', respawnName: 'lab', offset: { x: -0.02, y: 0.0 } },
-            { name: 'Physics Sandbox', respawnName: 'bowling', offset: { x: -0.04, y: 0.02 } },
-            { name: 'Contact & Recognition', respawnName: 'social', offset: { x: 0.0, y: -0.03 } },
+            { name: 'Spawn', respawnName: 'landing', offset: { x: 0.04, y: 0.01 } },
+            { name: 'Projects', respawnName: 'projects', offset: { x: 0.07, y: 0.0 } },
+            { name: 'Timeline', respawnName: 'career', offset: { x: -0.02, y: -0.04 } },
+            { name: 'astral-node Lab', respawnName: 'lab', offset: { x: -0.06, y: 0.04 } },
+            { name: 'TNT Arena', respawnName: 'bowling', offset: { x: -0.02, y: 0.03 } },
+            { name: 'Contact Plaza', respawnName: 'social', offset: { x: 0.0, y: -0.03 } },
         ]
 
         for(const item of this.locations.items)
@@ -100,15 +128,20 @@ export class Map
 
             const element = document.createElement('div')
             element.classList.add('location')
+            element.dataset.zone = item.respawnName
             element.innerHTML = html
             element.style.left = `${(mapPosition.x + item.offset.x) * 100}%`
             element.style.top = `${(mapPosition.y + item.offset.y) * 100}%`
             element.style.zIndex = Math.round(mapPosition.y * 1000)
-            
+
             this.element.append(element)
 
             element.addEventListener('click', () =>
             {
+                this.game.achievements?.setProgress('cartographer', 1)
+                if(window.parent !== window)
+                    window.parent.postMessage({ type: 'folio-zone-enter', zone: item.respawnName }, window.location.origin)
+
                 this.game.player.respawn(item.respawnName, () =>
                 {
                     this.game.view.focusPoint.isTracking = true
@@ -117,19 +150,20 @@ export class Map
             })
         }
     }
-    
+
     setPlayer()
     {
         this.player = {}
         this.player.element = this.element.querySelector('.js-player')
         this.player.roundedPosition = { x: 0, y: 0 }
     }
-    
+
     setTexture()
     {
         this.texture = {}
         this.texture.element = this.element.querySelector('.js-texture')
         this.texture.previousKey = null
+        // Use Object.create(null) because class name `Map` shadows globalThis.Map!
         this.texture.cache = Object.create(null)
 
         this.texture.element.addEventListener('load', () =>
@@ -146,16 +180,22 @@ export class Map
             canvas.height = size
             const ctx = canvas.getContext('2d')
 
-            // Deep water backdrop
-            const bg = ctx.createRadialGradient(size * 0.56, size * 0.56, 80, size * 0.5, size * 0.5, size * 0.72)
-            bg.addColorStop(0, p.waterShallow)
-            bg.addColorStop(1, p.waterDeep)
+            const toPx = (wx, wz) =>
+            {
+                const m = this.worldToMap({ x: wx, z: wz })
+                return [ m.x * size, m.y * size ]
+            }
+
+            // Layered oceanic backdrop
+            const bg = ctx.createRadialGradient(size * 0.62, size * 0.58, 90, size * 0.52, size * 0.52, size * 0.78)
+            bg.addColorStop(0, p.waterMid)
+            bg.addColorStop(1, p.waterOuter)
             ctx.fillStyle = bg
             ctx.fillRect(0, 0, size, size)
 
-            // Stylized topographic coordinate grid
+            // Architectural coordinate grid + margin tick marks
             ctx.strokeStyle = p.grid
-            ctx.lineWidth = 1.5
+            ctx.lineWidth = 1.25
             for(let g = 64; g < size; g += 64)
             {
                 ctx.beginPath()
@@ -168,81 +208,173 @@ export class Map
                 ctx.stroke()
             }
 
-            // Main island landmass centered over the 5 real world zones
-            const toPx = (wx, wz) =>
+            // Subtle wave ripple arcs
+            ctx.strokeStyle = p.wave
+            ctx.lineWidth = 2
+            const ripples = [ [140, 290, 56], [230, 740, 72], [860, 240, 62], [880, 760, 80], [180, 520, 44] ]
+            for(const [rx, ry, rw] of ripples)
             {
-                const m = this.worldToMap({ x: wx, z: wz })
-                return [ m.x * size, m.y * size ]
-            }
-
-            ctx.fillStyle = p.waterShallow
-            ctx.beginPath()
-            ctx.ellipse(size * 0.64, size * 0.62, size * 0.30, size * 0.35, -0.18, 0, Math.PI * 2)
-            ctx.fill()
-
-            ctx.fillStyle = p.land
-            ctx.beginPath()
-            ctx.moveTo(...toPx(12, -32))
-            ctx.quadraticCurveTo(...toPx(48, -34), ...toPx(58, -4))
-            ctx.quadraticCurveTo(...toPx(66, 36), ...toPx(56, 62))
-            ctx.quadraticCurveTo(...toPx(28, 76), ...toPx(8, 66))
-            ctx.quadraticCurveTo(...toPx(0, 36), ...toPx(4, 12))
-            ctx.quadraticCurveTo(...toPx(2, -16), ...toPx(12, -32))
-            ctx.closePath()
-            ctx.fill()
-
-            // Flagstone arterial roads connecting Spawn -> Projects -> Lab -> Contact & Sandbox
-            const roads = [
-                [ [39.53, 37.83], [35.78, 17.57] ],
-                [ [35.78, 17.57], [17.88, 18.80] ],
-                [ [35.78, 17.57], [25.67, -14.47] ],
-                [ [39.53, 37.83], [21.30, 62.22] ],
-            ]
-            ctx.strokeStyle = p.path
-            ctx.lineWidth = 24
-            ctx.lineCap = 'round'
-            for(const [ a, b ] of roads)
-            {
-                const [ ax, ay ] = toPx(a[0], a[1])
-                const [ bx, by ] = toPx(b[0], b[1])
                 ctx.beginPath()
-                ctx.moveTo(ax, ay)
-                ctx.lineTo(bx, by)
+                ctx.moveTo(rx - rw, ry)
+                ctx.quadraticCurveTo(rx - rw * 0.5, ry - 10, rx, ry)
+                ctx.quadraticCurveTo(rx + rw * 0.5, ry + 10, rx + rw, ry)
                 ctx.stroke()
             }
 
-            // Clearing rings around each real zone
+            // Shallow coastal shelf contour
+            const drawIslandPath = (pad = 0) =>
+            {
+                ctx.beginPath()
+                ctx.moveTo(...toPx(8 - pad, -34 - pad))
+                ctx.quadraticCurveTo(...toPx(46 + pad, -38 - pad), ...toPx(62 + pad, -10))
+                ctx.quadraticCurveTo(...toPx(72 + pad, 28), ...toPx(64 + pad, 62 + pad))
+                ctx.quadraticCurveTo(...toPx(42, 79 + pad), ...toPx(10 - pad, 74 + pad))
+                ctx.quadraticCurveTo(...toPx(-6 - pad, 50), ...toPx(0 - pad, 16))
+                ctx.quadraticCurveTo(...toPx(-2 - pad, -16), ...toPx(8 - pad, -34 - pad))
+                ctx.closePath()
+            }
+
+            drawIslandPath(11)
+            ctx.fillStyle = p.waterShallow
+            ctx.globalAlpha = 0.42
+            ctx.fill()
+            ctx.globalAlpha = 1
+
+            // Outer landmass
+            drawIslandPath(0)
+            ctx.fillStyle = p.landOuter
+            ctx.fill()
+            ctx.strokeStyle = p.contour
+            ctx.lineWidth = 3
+            ctx.stroke()
+
+            // Elevated inner plateau contour
+            drawIslandPath(-5.5)
+            ctx.fillStyle = p.landInner
+            ctx.fill()
+            ctx.strokeStyle = p.contour
+            ctx.lineWidth = 2
+            ctx.stroke()
+
+            // Stylized foliage clusters around clearings
+            const groves = [
+                [48, 30, 18, p.foliageA], [53, 46, 22, p.foliageB], [12, 34, 24, p.foliageB],
+                [8, 52, 20, p.foliageA], [46, 12, 20, p.foliageB], [10, 4, 22, p.foliageA],
+                [44, -18, 22, p.foliageB], [10, -24, 18, p.foliageA], [42, 56, 24, p.foliageA],
+            ]
+            for(const [gx, gz, r, col] of groves)
+            {
+                const [px, py] = toPx(gx, gz)
+                ctx.fillStyle = col
+                ctx.globalAlpha = 0.72
+                ctx.beginPath()
+                ctx.arc(px, py, r, 0, Math.PI * 2)
+                ctx.fill()
+                ctx.beginPath()
+                ctx.arc(px + r * 0.65, py - r * 0.35, r * 0.68, 0, Math.PI * 2)
+                ctx.fill()
+            }
+            ctx.globalAlpha = 1
+
+            // Arterial road network connecting every active zone
+            const roads = [
+                [ [39.53, 37.83], [35.78, 17.57] ],
+                [ [35.78, 17.57], [26.28, 9.63] ],
+                [ [26.28, 9.63], [17.88, 18.80] ],
+                [ [26.28, 9.63], [25.67, -14.47] ],
+                [ [39.53, 37.83], [21.30, 62.22] ],
+            ]
+            ctx.lineCap = 'round'
+            ctx.strokeStyle = p.pathEdge
+            ctx.lineWidth = 28
+            for(const [a, b] of roads)
+            {
+                const [ax, ay] = toPx(a[0], a[1])
+                const [bx, by] = toPx(b[0], b[1])
+                ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke()
+            }
+            ctx.strokeStyle = p.path
+            ctx.lineWidth = 18
+            for(const [a, b] of roads)
+            {
+                const [ax, ay] = toPx(a[0], a[1])
+                const [bx, by] = toPx(b[0], b[1])
+                ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke()
+            }
+
+            // Glowing Floor Timeline circuit strip silhouette
+            const [tAx, tAy] = toPx(27.0, 6.6)
+            const [tBx, tBy] = toPx(27.0, -4.5)
+            ctx.strokeStyle = p.timeline
+            ctx.lineWidth = 8
+            ctx.setLineDash([12, 8])
+            ctx.beginPath(); ctx.moveTo(tAx, tAy); ctx.lineTo(tBx, tBy); ctx.stroke()
+            ctx.setLineDash([])
+
+            // Landmark architectural silhouettes
+            // 1) Contact Plaza 6-pedestal arc
+            const [cx, cy] = toPx(25.95, -18.09)
+            ctx.strokeStyle = p.accent
+            ctx.lineWidth = 4
+            ctx.beginPath()
+            ctx.arc(cx, cy, 40, Math.PI * 1.1, Math.PI * 1.9)
+            ctx.stroke()
+
+            // 2) astral-node Lab booth rectangle
+            const [lx, ly] = toPx(22.2, 14.8)
+            ctx.fillStyle = p.lab
+            ctx.fillRect(lx - 14, ly - 10, 28, 20)
+
+            // 3) Projects billboard slab
+            const [px, py] = toPx(33.38, 9.75)
+            ctx.fillStyle = p.accent
+            ctx.fillRect(px - 22, py - 6, 44, 12)
+
+            // 4) Landing letter blocks
+            const [sx, sy] = toPx(45.2, 41.4)
+            ctx.fillStyle = p.accent
+            ctx.fillRect(sx - 24, sy - 9, 48, 7)
+            ctx.fillStyle = p.label
+            ctx.fillRect(sx - 28, sy + 2, 56, 6)
+
+            // Zone clearing pads & colored beacon rings
+            const zoneColors = {
+                landing: p.accent,
+                projects: p.accent,
+                career: p.timeline,
+                lab: p.lab,
+                bowling: p.tnt,
+                social: p.accent,
+            }
             for(const item of this.locations.items)
             {
                 const r = this.game.respawns.getByName(item.respawnName)
                 if(!r)
                     continue
-                const [ zx, zy ] = toPx(r.position.x, r.position.z)
-                ctx.fillStyle = p.path
-                ctx.beginPath()
-                ctx.arc(zx, zy, 34, 0, Math.PI * 2)
-                ctx.fill()
-                ctx.strokeStyle = item.respawnName === 'lab' ? p.beacon : p.accent
+                const [zx, zy] = toPx(r.position.x, r.position.z)
+                ctx.fillStyle = p.pathEdge
+                ctx.beginPath(); ctx.arc(zx, zy, 24, 0, Math.PI * 2); ctx.fill()
+                ctx.strokeStyle = zoneColors[item.respawnName] || p.accent
                 ctx.lineWidth = 4
-                ctx.beginPath()
-                ctx.arc(zx, zy, 22, 0, Math.PI * 2)
-                ctx.stroke()
+                ctx.beginPath(); ctx.arc(zx, zy, 18, 0, Math.PI * 2); ctx.stroke()
             }
 
-            // Map header stamp
+            // Header stamp & legend bar
+            ctx.fillStyle = 'rgba(12, 15, 24, 0.72)'
+            ctx.fillRect(28, 28, 560, 92)
+            ctx.fillStyle = p.accent
+            ctx.fillRect(28, 28, 6, 92)
             ctx.fillStyle = p.label
-            ctx.font = '700 30px monospace'
-            ctx.fillText('PAVAN SANKILIRAJ // STUDIO MAP', 46, 68)
+            ctx.font = '800 28px monospace'
+            ctx.fillText('PAVAN SANKILIRAJ // STUDIO MAP', 52, 68)
             ctx.fillStyle = p.sub
-            ctx.font = '500 18px monospace'
-            ctx.fillText('5 INTERACTIVE ZONES  ·  CLICK ANY PIN TO TELEPORT', 46, 100)
+            ctx.font = '600 16px monospace'
+            ctx.fillText('6 ACTIVE ZONES  ·  CLICK ANY PIN TO TELEPORT', 52, 98)
 
             // Compass rose bottom-left
             ctx.strokeStyle = p.label
             ctx.lineWidth = 2.5
-            ctx.beginPath()
-            ctx.arc(92, size - 92, 34, 0, Math.PI * 2)
-            ctx.stroke()
+            ctx.beginPath(); ctx.arc(92, size - 92, 34, 0, Math.PI * 2); ctx.stroke()
             ctx.fillStyle = p.accent
             ctx.beginPath()
             ctx.moveTo(92, size - 120)
@@ -258,7 +390,7 @@ export class Map
 
             return canvas.toDataURL('image/png')
         }
-        
+
         this.texture.update = () =>
         {
             const key = this.game.dayCycles?.currentAtmosphere || 'roseDusk'
@@ -281,7 +413,7 @@ export class Map
     setTrigger()
     {
         const element = this.game.domElement.querySelector('.js-map-trigger')
-        
+
         element.addEventListener('click', () =>
         {
             this.game.modals.open('map')
@@ -294,7 +426,6 @@ export class Map
 
     setInputs()
     {
-        // Use N for Map so M/L stay dedicated to audio mute without conflict.
         this.game.inputs.addActions([
             { name: 'map', categories: [ 'modal', 'menu', 'wandering' ], keys: [ 'Keyboard.n', 'Keyboard.KeyN' ] },
         ])

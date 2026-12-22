@@ -14,14 +14,34 @@ interface WorldCanvasProps {
   onExit: () => void;
 }
 
-type WaypointId = "landing" | "projects" | "lab" | "bowling" | "social";
+type WaypointId =
+  | "landing"
+  | "projects"
+  | "career"
+  | "lab"
+  | "bowling"
+  | "social";
 type AtmosphereId = "roseDusk" | "goldenDay" | "midnightLab";
-type PaintId = "crimsonObsidian" | "studioWhite" | "emeraldCarbon";
+type PaintId =
+  | "crimsonObsidian"
+  | "studioWhite"
+  | "emeraldCarbon"
+  | "roseChrome"
+  | "overclockedCyan"
+  | "astralStarfield";
 
 interface Waypoint {
   id: WaypointId;
   label: string;
   note: string;
+}
+
+interface PaintOption {
+  id: PaintId;
+  label: string;
+  swatch: string;
+  trim: string;
+  threshold: number;
 }
 
 interface ToastItem {
@@ -34,44 +54,90 @@ interface ToastItem {
 const WAYPOINTS: Waypoint[] = [
   { id: "landing", label: "Spawn", note: "PAVAN SANKILIRAJ" },
   { id: "projects", label: "Projects", note: `${PROJECTS.length} builds` },
+  { id: "career", label: "Floor Timeline", note: "2024–2027" },
   { id: "lab", label: "astral-node Lab", note: "Homelab + DRSEF" },
-  { id: "bowling", label: "Physics Sandbox", note: "Props & pins" },
-  { id: "social", label: "Contact", note: "Email & GitHub" },
+  { id: "bowling", label: "TNT Playground", note: "Crates & pins" },
+  { id: "social", label: "Contact Plaza", note: "6 pedestals" },
 ];
 
 const ATMOSPHERES: { id: AtmosphereId; label: string; swatch: string }[] = [
-  { id: "roseDusk", label: "Rose Dusk", swatch: "#E87BA6" },
-  { id: "goldenDay", label: "Golden Day", swatch: "#F2B990" },
-  { id: "midnightLab", label: "Midnight Lab", swatch: "#4E68C9" },
+  { id: "roseDusk", label: "Rose Dusk", swatch: "#E8799B" },
+  { id: "goldenDay", label: "Golden Day", swatch: "#E5A96D" },
+  { id: "midnightLab", label: "Midnight Lab", swatch: "#60A5FA" },
 ];
 
-const PAINTS: { id: PaintId; label: string; swatch: string; trim: string }[] = [
+const ACCENT_BY_ATMOSPHERE: Record<AtmosphereId, string> = {
+  roseDusk: "#E8799B",
+  goldenDay: "#E5A96D",
+  midnightLab: "#60A5FA",
+};
+
+const PAINTS: PaintOption[] = [
   {
     id: "crimsonObsidian",
     label: "Crimson Obsidian",
     swatch: "#353C4A",
     trim: "#D92638",
+    threshold: 0,
   },
   {
     id: "studioWhite",
     label: "Studio White",
     swatch: "#F1F5F9",
     trim: "#0F4C81",
+    threshold: 0,
   },
   {
     id: "emeraldCarbon",
     label: "Emerald Carbon",
     swatch: "#26433A",
-    trim: "#00DD72",
+    trim: "#10B981",
+    threshold: 0,
+  },
+  {
+    id: "roseChrome",
+    label: "Rose Chrome",
+    swatch: "#C6839D",
+    trim: "#E8799B",
+    threshold: 3,
+  },
+  {
+    id: "overclockedCyan",
+    label: "Overclocked Cyan",
+    swatch: "#1D283A",
+    trim: "#22D3EE",
+    threshold: 6,
+  },
+  {
+    id: "astralStarfield",
+    label: "Astral Starfield",
+    swatch: "#19173A",
+    trim: "#818CF8",
+    threshold: 9,
   },
 ];
 
+const BASE_PAINTS: PaintId[] = [
+  "crimsonObsidian",
+  "studioWhite",
+  "emeraldCarbon",
+];
+
 const TOTAL_ZONES = WAYPOINTS.length;
+const DISCORD_HANDLE = "m4ku48";
 
 type ModalState =
   | { kind: "project"; project: ProjectItem }
-  | { kind: "contact"; target: "email" | "github" }
+  | { kind: "contact"; target: "email" | "message" | "github" }
   | null;
+
+interface ContactResult {
+  ok: boolean;
+  mode?: "resend" | "mailto";
+  mailtoUrl?: string;
+  message?: string;
+  error?: string;
+}
 
 export default function WorldCanvas({ onExit }: WorldCanvasProps) {
   const [hasWebGL2] = useState(() => {
@@ -88,14 +154,27 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
   const [modal, setModal] = useState<ModalState>(null);
   const [atmosphere, setAtmosphere] = useState<AtmosphereId>("roseDusk");
   const [paint, setPaint] = useState<PaintId>("crimsonObsidian");
+  const [unlockedPaints, setUnlockedPaints] = useState<PaintId[]>(BASE_PAINTS);
+  const [achievedCount, setAchievedCount] = useState(0);
+  const [totalAchievements, setTotalAchievements] = useState(10);
   const [visitedZones, setVisitedZones] = useState<WaypointId[]>(["landing"]);
-  const [toast, setToast] = useState<ToastItem | null>(null);
+  const [toastQueue, setToastQueue] = useState<ToastItem[]>([]);
   const [contextLost, setContextLost] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
+
+  // Direct Message modal state
+  const [dmName, setDmName] = useState("");
+  const [dmEmail, setDmEmail] = useState("");
+  const [dmMessage, setDmMessage] = useState("");
+  const [dmSubmitting, setDmSubmitting] = useState(false);
+  const [dmResult, setDmResult] = useState<ContactResult | null>(null);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const allZonesCelebratedRef = useRef(false);
+
+  const accent = ACCENT_BY_ATMOSPHERE[atmosphere];
+  const activeToast = toastQueue[0] ?? null;
 
   const focusIframe = useCallback(() => {
     const frame = iframeRef.current;
@@ -104,35 +183,44 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
     try {
       frame.contentWindow?.focus();
     } catch {
-      // Cross-origin guards do not apply to same-origin /world/index.html.
+      // Same-origin iframe only.
     }
   }, []);
 
-  const showToast = useCallback((next: ToastItem, autoDismissMs?: number) => {
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-      toastTimerRef.current = null;
-    }
-    setToast(next);
-    if (typeof autoDismissMs === "number") {
-      toastTimerRef.current = window.setTimeout(() => {
-        setToast((current) => (current?.id === next.id ? null : current));
-        toastTimerRef.current = null;
-      }, autoDismissMs);
-    }
+  const enqueueToast = useCallback((next: ToastItem) => {
+    setToastQueue((prev) => {
+      if (prev.some((t) => t.id === next.id)) return prev;
+      // Put flip-assist at front so critical guidance shows immediately
+      if (next.action === "flip") return [next, ...prev];
+      return [...prev, next].slice(0, 6);
+    });
   }, []);
 
   const dismissToast = useCallback((id?: string) => {
+    if (!id) {
+      setToastQueue((prev) => prev.slice(1));
+      return;
+    }
+    setToastQueue((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  // Auto-advance FIFO toast queue for non-persistent toasts
+  useEffect(() => {
+    if (!activeToast || activeToast.action === "flip") return;
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
-      toastTimerRef.current = null;
     }
-    setToast((current) => {
-      if (!current) return null;
-      if (!id || current.id === id) return null;
-      return current;
-    });
-  }, []);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastQueue((prev) => prev.slice(1));
+      toastTimerRef.current = null;
+    }, 2800);
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
+      }
+    };
+  }, [activeToast]);
 
   const markZoneVisited = useCallback(
     (zone: WaypointId) => {
@@ -142,28 +230,22 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
         const info = WAYPOINTS.find((wp) => wp.id === zone);
         if (next.length === TOTAL_ZONES && !allZonesCelebratedRef.current) {
           allZonesCelebratedRef.current = true;
-          showToast(
-            {
-              id: "zones-complete",
-              title: "5 / 5 Zones Discovered",
-              message: "You explored the entire studio.",
-            },
-            4200,
-          );
+          enqueueToast({
+            id: "zones-complete",
+            title: `${TOTAL_ZONES} / ${TOTAL_ZONES} Zones Discovered`,
+            message: "You explored the entire studio.",
+          });
         } else if (info && zone !== "landing") {
-          showToast(
-            {
-              id: `zone-${zone}`,
-              title: `Zone ${next.length} / ${TOTAL_ZONES}`,
-              message: info.label,
-            },
-            2600,
-          );
+          enqueueToast({
+            id: `zone-${zone}`,
+            title: `Zone ${next.length} / ${TOTAL_ZONES}`,
+            message: info.label,
+          });
         }
         return next;
       });
     },
-    [showToast],
+    [enqueueToast],
   );
 
   const sendToWorld = useCallback(
@@ -182,6 +264,7 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
   const handleStart = useCallback(() => {
     setStarted(true);
     sendToWorld({ type: "folio-start" }, true);
+    sendToWorld({ type: "folio-request-state" }, false);
   }, [sendToWorld]);
 
   const handleReset = useCallback(() => {
@@ -212,28 +295,46 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
     sendToWorld({ type: "folio-open-map" }, true);
   }, [sendToWorld]);
 
+  const handleOpenMenu = useCallback(
+    (tab: "home" | "options" | "controls" | "achievements" | "behindTheScene") => {
+      setStarted(true);
+      setDrawerOpen(false);
+      sendToWorld({ type: "folio-open-menu", tab }, true);
+    },
+    [sendToWorld],
+  );
+
   const handleSetAtmosphere = useCallback(
     (preset: AtmosphereId) => {
       setAtmosphere(preset);
       sendToWorld({ type: "folio-set-atmosphere", preset }, true);
       const label =
         ATMOSPHERES.find((item) => item.id === preset)?.label ?? preset;
-      showToast(
-        { id: "atmosphere", title: "Atmosphere", message: label },
-        1800,
-      );
+      enqueueToast({ id: `atm-${preset}`, title: "Atmosphere", message: label });
     },
-    [sendToWorld, showToast],
+    [enqueueToast, sendToWorld],
   );
 
-  const handleSetPaint = useCallback(
-    (preset: PaintId) => {
-      setPaint(preset);
-      sendToWorld({ type: "folio-set-paint", preset }, true);
-      const label = PAINTS.find((item) => item.id === preset)?.label ?? preset;
-      showToast({ id: "paint", title: "Rover Paint", message: label }, 1800);
+  const handleSelectPaint = useCallback(
+    (option: PaintOption) => {
+      const unlocked = unlockedPaints.includes(option.id);
+      if (!unlocked) {
+        enqueueToast({
+          id: `locked-${option.id}`,
+          title: `${option.label} Locked`,
+          message: `Unlock at ${option.threshold} achievements (${achievedCount}/${option.threshold}).`,
+        });
+        return;
+      }
+      setPaint(option.id);
+      sendToWorld({ type: "folio-set-paint", preset: option.id }, true);
+      enqueueToast({
+        id: `paint-${option.id}`,
+        title: "Rover Finish",
+        message: option.label,
+      });
     },
-    [sendToWorld, showToast],
+    [achievedCount, enqueueToast, sendToWorld, unlockedPaints],
   );
 
   const handleToggleSound = useCallback(() => {
@@ -244,19 +345,70 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
     });
   }, [sendToWorld, started]);
 
-  const handleCopyEmail = useCallback(() => {
+  const copyText = useCallback((text: string) => {
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(SITE_CONFIG.email).catch(() => {
-        // Clipboard permission denied — keep UI usable with mailto link.
+      navigator.clipboard.writeText(text).catch(() => {
+        // Clipboard permission denied — keep UI usable.
       });
     }
+  }, []);
+
+  const handleCopyEmail = useCallback(() => {
+    copyText(SITE_CONFIG.email);
     setEmailCopied(true);
-    showToast(
-      { id: "copy-email", title: "Copied", message: SITE_CONFIG.email },
-      2000,
-    );
+    enqueueToast({
+      id: "copy-email",
+      title: "Email Copied",
+      message: SITE_CONFIG.email,
+    });
     window.setTimeout(() => setEmailCopied(false), 2000);
-  }, [showToast]);
+  }, [copyText, enqueueToast]);
+
+  const handleSubmitDirectMessage = useCallback(
+    async (event: React.FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      if (dmSubmitting) return;
+      setDmSubmitting(true);
+      setDmResult(null);
+      try {
+        const res = await fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: dmName,
+            email: dmEmail,
+            message: dmMessage,
+          }),
+        });
+        const data = (await res.json()) as ContactResult;
+        setDmResult(data);
+        if (data.ok) {
+          enqueueToast({
+            id: `dm-${Date.now()}`,
+            title:
+              data.mode === "resend" ? "Message Sent" : "Draft Ready",
+            message:
+              data.mode === "resend"
+                ? "Thanks for reaching out to Pavan."
+                : "Open the pre-filled email draft to send.",
+          });
+          if (data.mode === "resend") {
+            setDmName("");
+            setDmEmail("");
+            setDmMessage("");
+          }
+        }
+      } catch {
+        setDmResult({
+          ok: false,
+          error: "Could not reach contact endpoint. Try copying the email directly.",
+        });
+      } finally {
+        setDmSubmitting(false);
+      }
+    },
+    [dmEmail, dmMessage, dmName, dmSubmitting, enqueueToast],
+  );
 
   const handleCloseDrawer = useCallback(() => {
     setDrawerOpen(false);
@@ -266,16 +418,9 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
   const handleCloseModal = useCallback(() => {
     setModal(null);
     setEmailCopied(false);
+    setDmResult(null);
     window.setTimeout(focusIframe, 20);
   }, [focusIframe]);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
-    };
-  }, []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -304,6 +449,11 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
         title?: unknown;
         message?: unknown;
         action?: unknown;
+        handle?: unknown;
+        achievedCount?: unknown;
+        totalCount?: unknown;
+        unlockedPaints?: unknown;
+        activePaint?: unknown;
       };
 
       if (msg.type === "folio-exit-cv") {
@@ -311,6 +461,7 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
       } else if (msg.type === "folio-ready") {
         setIsReady(true);
         focusIframe();
+        sendToWorld({ type: "folio-request-state" }, false);
       } else if (msg.type === "folio-started") {
         setStarted(true);
         focusIframe();
@@ -326,20 +477,47 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
       ) {
         markZoneVisited(msg.zone as WaypointId);
       } else if (
+        msg.type === "folio-copy-discord" &&
+        typeof msg.handle === "string"
+      ) {
+        copyText(msg.handle);
+        enqueueToast({
+          id: `discord-${Date.now()}`,
+          title: "Discord Copied",
+          message: `Discord copied: ${msg.handle}`,
+        });
+      } else if (msg.type === "folio-achievements-state") {
+        if (typeof msg.achievedCount === "number") {
+          setAchievedCount(msg.achievedCount);
+        }
+        if (typeof msg.totalCount === "number") {
+          setTotalAchievements(msg.totalCount);
+        }
+        if (Array.isArray(msg.unlockedPaints)) {
+          const valid = msg.unlockedPaints.filter(
+            (name): name is PaintId =>
+              typeof name === "string" && PAINTS.some((p) => p.id === name),
+          );
+          if (valid.length > 0) setUnlockedPaints(valid);
+        }
+        if (
+          typeof msg.activePaint === "string" &&
+          PAINTS.some((p) => p.id === msg.activePaint)
+        ) {
+          setPaint(msg.activePaint as PaintId);
+        }
+      } else if (
         msg.type === "folio-toast" &&
         typeof msg.id === "string" &&
         typeof msg.title === "string" &&
         typeof msg.message === "string"
       ) {
-        showToast(
-          {
-            id: msg.id,
-            title: msg.title,
-            message: msg.message,
-            action: msg.action === "flip" ? "flip" : undefined,
-          },
-          msg.action === "flip" ? undefined : 3200,
-        );
+        enqueueToast({
+          id: msg.id,
+          title: msg.title,
+          message: msg.message,
+          action: msg.action === "flip" ? "flip" : undefined,
+        });
       } else if (
         msg.type === "folio-toast-dismiss" &&
         typeof msg.id === "string"
@@ -360,8 +538,11 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
         }
       } else if (
         msg.type === "folio-open-contact" &&
-        (msg.target === "email" || msg.target === "github")
+        (msg.target === "email" ||
+          msg.target === "message" ||
+          msg.target === "github")
       ) {
+        setDmResult(null);
         setModal({ kind: "contact", target: msg.target });
       }
     };
@@ -373,15 +554,17 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
       window.removeEventListener("message", handleMessage);
     };
   }, [
+    copyText,
     dismissToast,
     drawerOpen,
+    enqueueToast,
     focusIframe,
     handleCloseDrawer,
     handleCloseModal,
     markZoneVisited,
     modal,
     onExit,
-    showToast,
+    sendToWorld,
   ]);
 
   const drsefHighlight =
@@ -431,7 +614,7 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
         <button
           type="button"
           onClick={onExit}
-          className="pointer-events-auto fixed left-4 top-4 inline-flex min-h-[42px] cursor-pointer items-center whitespace-nowrap rounded-md border border-[#2A3142] bg-[#14171F] px-3.5 text-sm font-medium text-[#F8F9FA] shadow-[0_2px_10px_rgba(0,0,0,0.4)] transition-colors hover:border-[#D92638] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00DD72]"
+          className="pointer-events-auto fixed left-4 top-4 inline-flex min-h-[42px] cursor-pointer items-center whitespace-nowrap rounded-md border border-[#2A3142] bg-[#14171F]/95 px-3.5 text-sm font-medium text-[#F8F9FA] shadow-[0_2px_10px_rgba(0,0,0,0.4)] backdrop-blur-sm transition-colors hover:border-[#CBD5E1]"
         >
           Exit to CV
         </button>
@@ -450,11 +633,8 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                 setDrawerOpen(true);
               }
             }}
-            className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border bg-[#14171F] text-[#F8F9FA] shadow-[0_2px_10px_rgba(0,0,0,0.4)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00DD72] ${
-              drawerOpen
-                ? "border-[#D92638]"
-                : "border-[#2A3142] hover:border-[#D92638]"
-            }`}
+            style={drawerOpen ? { borderColor: accent } : undefined}
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-[#2A3142] bg-[#14171F]/95 text-[#F8F9FA] shadow-[0_2px_10px_rgba(0,0,0,0.4)] backdrop-blur-sm transition-colors hover:border-[#CBD5E1]"
           >
             <svg
               width="18"
@@ -480,7 +660,8 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
               setDrawerTab("nav");
               setDrawerOpen(true);
             }}
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-[#2A3142] bg-[#14171F] text-[#00DD72] shadow-[0_2px_10px_rgba(0,0,0,0.4)] transition-colors hover:border-[#00DD72] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00DD72]"
+            style={{ color: accent }}
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-[#2A3142] bg-[#14171F]/95 shadow-[0_2px_10px_rgba(0,0,0,0.4)] backdrop-blur-sm transition-colors hover:border-[#CBD5E1]"
           >
             <svg
               width="18"
@@ -500,7 +681,7 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
             type="button"
             aria-label="Open interactive map"
             onClick={handleOpenMap}
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-[#2A3142] bg-[#14171F] text-[#F8F9FA] shadow-[0_2px_10px_rgba(0,0,0,0.4)] transition-colors hover:border-[#00DD72] hover:text-[#00DD72] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00DD72]"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-[#2A3142] bg-[#14171F]/95 text-[#F8F9FA] shadow-[0_2px_10px_rgba(0,0,0,0.4)] backdrop-blur-sm transition-colors hover:border-[#CBD5E1]"
           >
             <svg
               width="18"
@@ -518,14 +699,31 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
 
           <button
             type="button"
+            aria-label="Open achievements and studio menu"
+            onClick={() => handleOpenMenu("achievements")}
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-[#2A3142] bg-[#14171F]/95 text-[#F8F9FA] shadow-[0_2px_10px_rgba(0,0,0,0.4)] backdrop-blur-sm transition-colors hover:border-[#CBD5E1]"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="8" r="5" />
+              <path d="M8.5 13L7 21l5-2.8L17 21l-1.5-8" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
             aria-pressed={!muted}
             aria-label={muted ? "Unmute audio" : "Mute audio"}
             onClick={handleToggleSound}
-            className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border bg-[#14171F] shadow-[0_2px_10px_rgba(0,0,0,0.4)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00DD72] ${
-              !muted
-                ? "border-[#00DD72] text-[#00DD72]"
-                : "border-[#2A3142] text-[#94A3B8] hover:border-[#00DD72] hover:text-white"
-            }`}
+            style={!muted ? { borderColor: accent, color: accent } : undefined}
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-[#2A3142] bg-[#14171F]/95 text-[#94A3B8] shadow-[0_2px_10px_rgba(0,0,0,0.4)] backdrop-blur-sm transition-colors hover:border-[#CBD5E1] hover:text-white"
           >
             <svg
               width="18"
@@ -546,11 +744,11 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
           </button>
         </div>
 
-        {/* Telemetry Toast (zone discoveries, flip assist, paint/atmosphere changes) */}
-        <AnimatePresence>
-          {toast ? (
+        {/* Queued HUD Telemetry Toasts with dynamic atmosphere accent */}
+        <AnimatePresence mode="wait">
+          {activeToast ? (
             <motion.div
-              key={toast.id}
+              key={activeToast.id}
               role="status"
               aria-live="polite"
               initial={{ opacity: 0, y: -14 }}
@@ -559,13 +757,22 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               className="fixed inset-x-0 top-4 flex justify-center px-16"
             >
-              <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-[#2A3142] bg-[#14171F]/95 px-4 py-2 text-xs shadow-[0_6px_24px_rgba(0,0,0,0.45)] backdrop-blur-sm">
-                <span className="h-2 w-2 rounded-full bg-[#00DD72]" />
+              <div
+                style={{
+                  borderColor: `${accent}88`,
+                  boxShadow: `0 6px 24px rgba(0,0,0,0.48), 0 0 18px ${accent}22`,
+                }}
+                className="pointer-events-auto flex items-center gap-3 rounded-full border bg-[#14171F]/92 px-4 py-2 text-xs backdrop-blur-md"
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: accent }}
+                />
                 <span className="font-mono font-semibold text-white">
-                  {toast.title}
+                  {activeToast.title}
                 </span>
-                <span className="text-[#CBD5E1]">{toast.message}</span>
-                {toast.action === "flip" ? (
+                <span className="text-[#CBD5E1]">{activeToast.message}</span>
+                {activeToast.action === "flip" ? (
                   <button
                     type="button"
                     onClick={handleFlipUpright}
@@ -590,13 +797,13 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 18 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="pointer-events-auto fixed right-16 top-4 flex max-h-[calc(100svh-2rem)] w-[calc(100vw-5.5rem)] max-w-[310px] flex-col overflow-auto rounded-lg border border-[#2A3142] bg-[#14171F] text-[#F8F9FA] shadow-[0_12px_36px_rgba(0,0,0,0.5)]"
+              className="pointer-events-auto fixed right-16 top-4 flex max-h-[calc(100svh-2rem)] w-[calc(100vw-5.5rem)] max-w-[318px] flex-col overflow-auto rounded-lg border border-[#2A3142] bg-[#14171F]/96 text-[#F8F9FA] shadow-[0_12px_36px_rgba(0,0,0,0.55)] backdrop-blur-md"
             >
               <div className="border-b border-[#2A3142] p-3.5">
                 <button
                   type="button"
                   onClick={onExit}
-                  className="inline-flex min-h-[42px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-md bg-[#D92638] px-4 text-sm font-medium text-white transition-colors hover:bg-[#B91C1C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00DD72]"
+                  className="inline-flex min-h-[42px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-md bg-[#D92638] px-4 text-sm font-medium text-white transition-colors hover:bg-[#B91C1C]"
                 >
                   Exit to Editorial CV
                 </button>
@@ -610,11 +817,12 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                   type="button"
                   aria-pressed={drawerTab === "nav"}
                   onClick={() => setDrawerTab("nav")}
-                  className={`min-h-[40px] cursor-pointer border-b-2 transition-colors ${
+                  style={
                     drawerTab === "nav"
-                      ? "border-[#00DD72] text-white"
-                      : "border-transparent text-[#94A3B8] hover:text-white"
-                  }`}
+                      ? { borderBottomColor: accent, color: "#FFFFFF" }
+                      : undefined
+                  }
+                  className="min-h-[40px] cursor-pointer border-b-2 border-transparent text-[#94A3B8] transition-colors hover:text-white"
                 >
                   Navigate
                 </button>
@@ -622,11 +830,12 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                   type="button"
                   aria-pressed={drawerTab === "about"}
                   onClick={() => setDrawerTab("about")}
-                  className={`min-h-[40px] cursor-pointer border-b-2 transition-colors ${
+                  style={
                     drawerTab === "about"
-                      ? "border-[#00DD72] text-white"
-                      : "border-transparent text-[#94A3B8] hover:text-white"
-                  }`}
+                      ? { borderBottomColor: accent, color: "#FFFFFF" }
+                      : undefined
+                  }
+                  className="min-h-[40px] cursor-pointer border-b-2 border-transparent text-[#94A3B8] transition-colors hover:text-white"
                 >
                   About &amp; Stack
                 </button>
@@ -637,15 +846,16 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                   <div>
                     <div className="flex items-center justify-between font-mono text-[11px]">
                       <span className="text-[#94A3B8]">Zone Explorer</span>
-                      <span className="text-[#00DD72]">
+                      <span style={{ color: accent }}>
                         {visitedZones.length} / {TOTAL_ZONES} Discovered
                       </span>
                     </div>
                     <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#1A1F2B]">
                       <div
-                        className="h-full rounded-full bg-[#00DD72] transition-all duration-300"
+                        className="h-full rounded-full transition-all duration-300"
                         style={{
                           width: `${(visitedZones.length / TOTAL_ZONES) * 100}%`,
+                          backgroundColor: accent,
                         }}
                       />
                     </div>
@@ -657,13 +867,16 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                             key={wp.id}
                             type="button"
                             onClick={() => handleTeleport(wp.id)}
-                            className="flex min-h-[40px] w-full cursor-pointer items-center justify-between rounded-md border border-[#2A3142] bg-[#1A1F2B] px-3 text-left text-sm transition-colors hover:border-[#00DD72] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00DD72]"
+                            className="flex min-h-[38px] w-full cursor-pointer items-center justify-between rounded-md border border-[#2A3142] bg-[#1A1F2B] px-3 text-left text-sm transition-colors hover:border-[#CBD5E1]"
                           >
                             <span className="flex items-center gap-2 font-medium text-white">
                               <span
-                                className={`inline-block h-1.5 w-1.5 rounded-full ${
-                                  visited ? "bg-[#00DD72]" : "bg-[#475569]"
-                                }`}
+                                className="inline-block h-1.5 w-1.5 rounded-full"
+                                style={{
+                                  backgroundColor: visited
+                                    ? accent
+                                    : "#475569",
+                                }}
                                 aria-hidden="true"
                               />
                               {wp.label}
@@ -682,62 +895,104 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                       Atmosphere
                     </p>
                     <div className="mt-2 grid grid-cols-3 gap-1.5">
-                      {ATMOSPHERES.map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          aria-pressed={atmosphere === item.id}
-                          onClick={() => handleSetAtmosphere(item.id)}
-                          className={`flex min-h-[38px] cursor-pointer flex-col items-center justify-center gap-1 rounded-md border px-1.5 py-1.5 text-[10px] font-medium transition-colors ${
-                            atmosphere === item.id
-                              ? "border-[#00DD72] bg-[#1F2736] text-white"
-                              : "border-[#2A3142] bg-[#1A1F2B] text-[#CBD5E1] hover:border-[#94A3B8]"
-                          }`}
-                        >
-                          <span
-                            className="h-2.5 w-5 rounded-full"
-                            style={{ backgroundColor: item.swatch }}
-                            aria-hidden="true"
-                          />
-                          <span>{item.label}</span>
-                        </button>
-                      ))}
+                      {ATMOSPHERES.map((item) => {
+                        const active = atmosphere === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => handleSetAtmosphere(item.id)}
+                            style={
+                              active
+                                ? {
+                                    borderColor: item.swatch,
+                                    boxShadow: `0 0 12px ${item.swatch}33`,
+                                  }
+                                : undefined
+                            }
+                            className={`flex min-h-[40px] cursor-pointer flex-col items-center justify-center gap-1 rounded-md border px-1.5 py-1.5 text-[10px] font-medium transition-colors ${
+                              active
+                                ? "bg-[#1F2736] text-white"
+                                : "border-[#2A3142] bg-[#1A1F2B] text-[#CBD5E1] hover:border-[#94A3B8]"
+                            }`}
+                          >
+                            <span
+                              className="h-2.5 w-5 rounded-full"
+                              style={{ backgroundColor: item.swatch }}
+                              aria-hidden="true"
+                            />
+                            <span>{item.label}</span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
                   <div className="border-t border-[#2A3142] pt-3">
-                    <p className="font-mono text-[11px] text-[#94A3B8]">
-                      Rover Paint
-                    </p>
+                    <div className="flex items-center justify-between font-mono text-[11px]">
+                      <span className="text-[#94A3B8]">Rover Finishes</span>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenMenu("achievements")}
+                        style={{ color: accent }}
+                        className="cursor-pointer underline decoration-current/40 underline-offset-2 hover:text-white"
+                      >
+                        {achievedCount}/{totalAchievements} ach.
+                      </button>
+                    </div>
                     <div className="mt-2 grid grid-cols-3 gap-1.5">
-                      {PAINTS.map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          aria-pressed={paint === item.id}
-                          onClick={() => handleSetPaint(item.id)}
-                          className={`flex min-h-[38px] cursor-pointer flex-col items-center justify-center gap-1 rounded-md border px-1.5 py-1.5 text-[10px] font-medium transition-colors ${
-                            paint === item.id
-                              ? "border-[#00DD72] bg-[#1F2736] text-white"
-                              : "border-[#2A3142] bg-[#1A1F2B] text-[#CBD5E1] hover:border-[#94A3B8]"
-                          }`}
-                        >
-                          <span
-                            className="flex h-2.5 w-5 overflow-hidden rounded-full border border-white/20"
-                            aria-hidden="true"
+                      {PAINTS.map((item) => {
+                        const unlocked = unlockedPaints.includes(item.id);
+                        const active = paint === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => handleSelectPaint(item)}
+                            title={
+                              unlocked
+                                ? item.label
+                                : `${item.label} — Unlock at ${item.threshold} achievements`
+                            }
+                            style={
+                              active
+                                ? {
+                                    borderColor: accent,
+                                    boxShadow: `0 0 12px ${accent}33`,
+                                  }
+                                : undefined
+                            }
+                            className={`relative flex min-h-[42px] cursor-pointer flex-col items-center justify-center gap-1 rounded-md border px-1.5 py-1.5 text-[10px] font-medium transition-colors ${
+                              active
+                                ? "bg-[#1F2736] text-white"
+                                : unlocked
+                                  ? "border-[#2A3142] bg-[#1A1F2B] text-[#CBD5E1] hover:border-[#94A3B8]"
+                                  : "border-[#222836] bg-[#121620] text-[#64748B] hover:border-[#475569]"
+                            }`}
                           >
                             <span
-                              className="h-full w-3.5"
-                              style={{ backgroundColor: item.swatch }}
-                            />
-                            <span
-                              className="h-full w-1.5"
-                              style={{ backgroundColor: item.trim }}
-                            />
-                          </span>
-                          <span className="truncate">{item.label.split(" ")[0]}</span>
-                        </button>
-                      ))}
+                              className="flex h-2.5 w-6 overflow-hidden rounded-full border border-white/20"
+                              aria-hidden="true"
+                            >
+                              <span
+                                className="h-full w-4"
+                                style={{ backgroundColor: item.swatch }}
+                              />
+                              <span
+                                className="h-full w-2"
+                                style={{ backgroundColor: item.trim }}
+                              />
+                            </span>
+                            <span className="truncate">
+                              {unlocked
+                                ? item.label.split(" ")[0]
+                                : `${item.threshold} ach.`}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -745,7 +1000,7 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                     <button
                       type="button"
                       onClick={handleOpenMap}
-                      className="inline-flex min-h-[38px] cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-[#2A3142] bg-[#1A1F2B] px-2 text-xs font-medium text-white transition-colors hover:border-[#00DD72]"
+                      className="inline-flex min-h-[38px] cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-[#2A3142] bg-[#1A1F2B] px-2 text-xs font-medium text-white transition-colors hover:border-[#CBD5E1]"
                     >
                       Map [N]
                     </button>
@@ -758,15 +1013,10 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                     </button>
                     <button
                       type="button"
-                      aria-pressed={!muted}
-                      onClick={handleToggleSound}
-                      className={`inline-flex min-h-[38px] cursor-pointer items-center justify-center whitespace-nowrap rounded-md border px-2 text-xs font-medium transition-colors ${
-                        !muted
-                          ? "border-[#00DD72] bg-[#1A1F2B] text-[#00DD72]"
-                          : "border-[#2A3142] bg-[#1A1F2B] text-[#CBD5E1] hover:border-[#00DD72]"
-                      }`}
+                      onClick={() => handleOpenMenu("home")}
+                      className="inline-flex min-h-[38px] cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-[#2A3142] bg-[#1A1F2B] px-2 text-xs font-medium text-white transition-colors hover:border-[#CBD5E1]"
                     >
-                      {muted ? "Muted" : "Audio"}
+                      Menu
                     </button>
                   </div>
 
@@ -775,13 +1025,7 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                       <kbd className="rounded border border-[#2A3142] bg-[#1A1F2B] px-1.5 py-0.5 text-white">
                         WASD
                       </kbd>{" "}
-                      or Arrows to drive,{" "}
-                      <kbd className="rounded border border-[#2A3142] bg-[#1A1F2B] px-1.5 py-0.5 text-white">
-                        N
-                      </kbd>{" "}
-                      map
-                    </p>
-                    <p className="mt-1">
+                      drive,{" "}
                       <kbd className="rounded border border-[#2A3142] bg-[#1A1F2B] px-1.5 py-0.5 text-white">
                         Space
                       </kbd>{" "}
@@ -789,7 +1033,17 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                       <kbd className="rounded border border-[#2A3142] bg-[#1A1F2B] px-1.5 py-0.5 text-white">
                         Shift
                       </kbd>{" "}
-                      boost,{" "}
+                      boost
+                    </p>
+                    <p className="mt-1">
+                      <kbd className="rounded border border-[#2A3142] bg-[#1A1F2B] px-1.5 py-0.5 text-white">
+                        E
+                      </kbd>{" "}
+                      interact,{" "}
+                      <kbd className="rounded border border-[#2A3142] bg-[#1A1F2B] px-1.5 py-0.5 text-white">
+                        N
+                      </kbd>{" "}
+                      map,{" "}
                       <kbd className="rounded border border-[#2A3142] bg-[#1A1F2B] px-1.5 py-0.5 text-white">
                         R
                       </kbd>{" "}
@@ -803,7 +1057,7 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                     <h2 className="font-semibold text-white">
                       {SITE_CONFIG.name}
                     </h2>
-                    <p className="mt-0.5 font-mono text-[11px] text-[#00DD72]">
+                    <p className="mt-0.5 font-mono text-[11px]" style={{ color: accent }}>
                       {SITE_CONFIG.education}
                     </p>
                     <p className="mt-2 text-xs leading-relaxed text-[#CBD5E1]">
@@ -813,7 +1067,7 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
 
                   {drsefHighlight ? (
                     <div className="border-l-2 border-[#D92638] pl-3">
-                      <p className="font-mono text-[11px] text-[#00DD72]">
+                      <p className="font-mono text-[11px]" style={{ color: accent }}>
                         {drsefHighlight.year}
                       </p>
                       <p className="text-xs font-medium text-white">
@@ -836,17 +1090,21 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 border-t border-[#2A3142] pt-3">
-                    <a
-                      href={`mailto:${SITE_CONFIG.email}`}
-                      className="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap rounded-md bg-[#D92638] px-3 text-xs font-medium text-white hover:bg-[#B91C1C]"
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDrawerOpen(false);
+                        setModal({ kind: "contact", target: "message" });
+                      }}
+                      className="inline-flex min-h-[40px] cursor-pointer items-center justify-center whitespace-nowrap rounded-md bg-[#D92638] px-3 text-xs font-medium text-white hover:bg-[#B91C1C]"
                     >
-                      Email me
-                    </a>
+                      Direct Message
+                    </button>
                     <a
                       href={SITE_CONFIG.githubUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap rounded-md border border-[#2A3142] bg-[#1A1F2B] px-3 text-xs font-medium text-white hover:border-[#00DD72]"
+                      className="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap rounded-md border border-[#2A3142] bg-[#1A1F2B] px-3 text-xs font-medium text-white hover:border-[#CBD5E1]"
                     >
                       GitHub
                     </a>
@@ -855,14 +1113,14 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
               )}
 
               <div className="border-t border-[#2A3142] px-3.5 py-2.5 text-[11px] leading-snug text-[#94A3B8]">
-                3D engine &amp; base assets adapted from{" "}
+                Engine adapted under MIT License from{" "}
                 <a
                   href="https://github.com/brunosimon/folio-2025"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#E2E8F0] underline decoration-[#00DD72] underline-offset-2 hover:text-white"
+                  className="text-[#E2E8F0] underline decoration-white/30 underline-offset-2 hover:text-white"
                 >
-                  Bruno Simon (folio-2025, MIT License)
+                  folio-2025
                 </a>
               </div>
             </motion.aside>
@@ -880,20 +1138,20 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
               transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
               className="fixed inset-x-0 bottom-8 flex justify-center px-4"
             >
-              <div className="pointer-events-auto flex max-w-lg flex-col items-center gap-3 rounded-lg border border-[#2A3142] bg-[#14171F] px-6 py-5 text-center shadow-[0_12px_36px_rgba(0,0,0,0.5)]">
+              <div className="pointer-events-auto flex max-w-lg flex-col items-center gap-3 rounded-lg border border-[#2A3142] bg-[#14171F]/95 px-6 py-5 text-center shadow-[0_12px_36px_rgba(0,0,0,0.5)] backdrop-blur-md">
                 <div>
                   <h2 className="font-mono text-sm font-medium text-white">
                     {SITE_CONFIG.name} — Interactive Portfolio
                   </h2>
                   <p className="mt-1 font-mono text-[11px] text-[#94A3B8]">
-                    WASD / Arrows drive, Space brake, R reset, Esc exit
+                    WASD / Arrows drive, Space brake, R reset, N map, Esc exit
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-2.5">
                   <button
                     type="button"
                     onClick={handleStart}
-                    className="inline-flex min-h-[44px] cursor-pointer items-center whitespace-nowrap rounded-md bg-[#D92638] px-6 text-sm font-medium text-white transition-colors hover:bg-[#B91C1C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00DD72]"
+                    className="inline-flex min-h-[44px] cursor-pointer items-center whitespace-nowrap rounded-md bg-[#D92638] px-6 text-sm font-medium text-white transition-colors hover:bg-[#B91C1C]"
                   >
                     Click to Drive
                   </button>
@@ -901,11 +1159,8 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                     type="button"
                     aria-pressed={!muted}
                     onClick={handleToggleSound}
-                    className={`inline-flex min-h-[44px] cursor-pointer items-center whitespace-nowrap rounded-md border px-4 font-mono text-xs transition-colors ${
-                      !muted
-                        ? "border-[#00DD72] bg-[#1A1F2B] text-[#00DD72]"
-                        : "border-[#2A3142] bg-[#1A1F2B] text-[#CBD5E1] hover:border-[#00DD72]"
-                    }`}
+                    style={!muted ? { borderColor: accent, color: accent } : undefined}
+                    className="inline-flex min-h-[44px] cursor-pointer items-center whitespace-nowrap rounded-md border border-[#2A3142] bg-[#1A1F2B] px-4 font-mono text-xs text-[#CBD5E1] transition-colors hover:border-[#CBD5E1]"
                   >
                     {muted ? "Sound off" : "Sound on"}
                   </button>
@@ -915,7 +1170,7 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
           ) : null}
         </AnimatePresence>
 
-        {/* Crisp non-blocking daylight Project & Contact Detail Modal */}
+        {/* Project & Contact Modals */}
         <AnimatePresence>
           {modal ? (
             <motion.div
@@ -931,13 +1186,24 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                   ? modal.project.title
                   : modal.target === "email"
                     ? "Email contact"
-                    : "GitHub profile"
+                    : modal.target === "message"
+                      ? "Direct Message"
+                      : "GitHub profile"
               }
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 12 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="pointer-events-auto fixed inset-x-0 bottom-0 max-h-[44svh] overflow-auto rounded-t-xl border border-rule bg-surface p-5 shadow-[0_1px_2px_var(--shadow-tint),0_12px_32px_var(--shadow-tint)] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:max-h-[70svh] sm:w-[390px] sm:rounded-lg sm:p-6"
+              style={
+                modal.kind === "contact"
+                  ? { borderColor: `${accent}88` }
+                  : undefined
+              }
+              className={`pointer-events-auto fixed inset-x-0 bottom-0 max-h-[82svh] overflow-auto rounded-t-xl border p-4 shadow-[0_12px_36px_rgba(0,0,0,0.5)] sm:inset-x-auto sm:bottom-5 sm:right-5 sm:max-h-[88svh] sm:w-[400px] sm:rounded-lg sm:p-5 ${
+                modal.kind === "contact"
+                  ? "bg-[#14171F]/96 text-[#F8F9FA] backdrop-blur-md"
+                  : "border-rule bg-surface text-ink"
+              }`}
             >
               {modal.kind === "project" ? (
                 <div>
@@ -1001,64 +1267,211 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                 <div>
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <h2 className="text-lg font-semibold text-ink">Email me</h2>
-                      <p className="mt-1 font-mono text-xs text-ink-muted">
+                      <h2 className="text-lg font-semibold text-white">
+                        Email Pavan
+                      </h2>
+                      <p
+                        className="mt-1 font-mono text-xs"
+                        style={{ color: accent }}
+                      >
                         {SITE_CONFIG.email}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={handleCloseModal}
-                      className="inline-flex min-h-10 cursor-pointer items-center whitespace-nowrap rounded-md border border-rule px-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+                      className="inline-flex min-h-10 cursor-pointer items-center whitespace-nowrap rounded-md border border-[#2A3142] px-3 text-sm font-medium text-[#CBD5E1] transition-colors hover:border-[#CBD5E1] hover:text-white"
                     >
                       Close
                     </button>
                   </div>
-                  <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-                    Reach out about projects, robotics research, or engineering
-                    work.
+                  <p className="mt-3 text-sm leading-relaxed text-[#CBD5E1]">
+                    Reach out about projects, robotics research, self-hosted
+                    systems, or collaboration.
                   </p>
                   <div className="mt-4 flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
                       onClick={handleCopyEmail}
-                      className="inline-flex min-h-[42px] cursor-pointer items-center whitespace-nowrap rounded-md bg-accent px-4 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+                      className="inline-flex min-h-[42px] cursor-pointer items-center whitespace-nowrap rounded-md bg-[#D92638] px-4 text-sm font-medium text-white transition-colors hover:bg-[#B91C1C]"
                     >
                       {emailCopied ? "Copied email" : "Copy email"}
                     </button>
                     <a
                       href={`mailto:${SITE_CONFIG.email}`}
-                      className="inline-flex min-h-[42px] items-center whitespace-nowrap rounded-md border border-rule px-4 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+                      className="inline-flex min-h-[42px] items-center whitespace-nowrap rounded-md border border-[#2A3142] bg-[#1A1F2B] px-4 text-sm font-medium text-white transition-colors hover:border-[#CBD5E1]"
                     >
                       Open mail app
                     </a>
                     <button
                       type="button"
-                      onClick={onExit}
-                      className="inline-flex min-h-[42px] cursor-pointer items-center whitespace-nowrap rounded-md border border-rule px-4 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+                      onClick={() => {
+                        setDmResult(null);
+                        setModal({ kind: "contact", target: "message" });
+                      }}
+                      className="inline-flex min-h-[42px] cursor-pointer items-center whitespace-nowrap rounded-md border border-[#2A3142] px-4 text-sm font-medium text-[#CBD5E1] transition-colors hover:border-[#CBD5E1] hover:text-white"
                     >
-                      Exit to CV
+                      Direct message
                     </button>
                   </div>
+                  <p className="mt-3 font-mono text-[11px] text-[#94A3B8]">
+                    Discord:{" "}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        copyText(DISCORD_HANDLE);
+                        enqueueToast({
+                          id: `discord-copy-${Date.now()}`,
+                          title: "Discord Copied",
+                          message: `Discord copied: ${DISCORD_HANDLE}`,
+                        });
+                      }}
+                      style={{ color: accent }}
+                      className="cursor-pointer underline decoration-current/40 underline-offset-2"
+                    >
+                      {DISCORD_HANDLE}
+                    </button>
+                  </p>
+                </div>
+              ) : modal.target === "message" ? (
+                <div>
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <h2 className="text-lg font-semibold text-white">
+                        Send a Message
+                      </h2>
+                      <p
+                        className="mt-1 font-mono text-xs"
+                        style={{ color: accent }}
+                      >
+                        Direct uplink &rarr; {SITE_CONFIG.email}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCloseModal}
+                      className="inline-flex min-h-10 cursor-pointer items-center whitespace-nowrap rounded-md border border-[#2A3142] px-3 text-sm font-medium text-[#CBD5E1] transition-colors hover:border-[#CBD5E1] hover:text-white"
+                    >
+                      Close
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleSubmitDirectMessage} className="mt-3 space-y-2.5">
+                    <div>
+                      <label
+                        htmlFor="dm-name"
+                        className="block font-mono text-[11px] text-[#94A3B8]"
+                      >
+                        Name
+                      </label>
+                      <input
+                        id="dm-name"
+                        type="text"
+                        required
+                        maxLength={100}
+                        value={dmName}
+                        onChange={(e) => setDmName(e.target.value)}
+                        placeholder="Your name"
+                        className="mt-1 w-full rounded-md border border-[#2A3142] bg-[#0F131C] px-3 py-2 text-sm text-white placeholder-[#64748B] focus:border-[#CBD5E1] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="dm-email"
+                        className="block font-mono text-[11px] text-[#94A3B8]"
+                      >
+                        Email
+                      </label>
+                      <input
+                        id="dm-email"
+                        type="email"
+                        required
+                        maxLength={160}
+                        value={dmEmail}
+                        onChange={(e) => setDmEmail(e.target.value)}
+                        placeholder="you@example.com"
+                        className="mt-1 w-full rounded-md border border-[#2A3142] bg-[#0F131C] px-3 py-2 text-sm text-white placeholder-[#64748B] focus:border-[#CBD5E1] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="dm-message"
+                        className="block font-mono text-[11px] text-[#94A3B8]"
+                      >
+                        Message
+                      </label>
+                      <textarea
+                        id="dm-message"
+                        required
+                        minLength={5}
+                        maxLength={2000}
+                        rows={2}
+                        value={dmMessage}
+                        onChange={(e) => setDmMessage(e.target.value)}
+                        placeholder="What are you building?"
+                        className="mt-1 w-full resize-none rounded-md border border-[#2A3142] bg-[#0F131C] px-3 py-2 text-sm text-white placeholder-[#64748B] focus:border-[#CBD5E1] focus:outline-none"
+                      />
+                    </div>
+
+                    {dmResult ? (
+                      <div
+                        className={`rounded-md border px-3 py-2 text-xs ${
+                          dmResult.ok
+                            ? "border-[#334155] bg-[#1A1F2B] text-[#E2E8F0]"
+                            : "border-[#D92638]/60 bg-[#2A151B] text-[#FCA5A5]"
+                        }`}
+                      >
+                        <p>{dmResult.message ?? dmResult.error}</p>
+                        {dmResult.ok && dmResult.mailtoUrl ? (
+                          <a
+                            href={dmResult.mailtoUrl}
+                            className="mt-2 inline-flex min-h-[34px] items-center rounded-md bg-[#D92638] px-3 font-medium text-white hover:bg-[#B91C1C]"
+                          >
+                            Open pre-filled email draft
+                          </a>
+                        ) : null}
+                      </div>
+                    ) : null}
+
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <button
+                        type="submit"
+                        disabled={dmSubmitting}
+                        className="inline-flex min-h-[42px] cursor-pointer items-center justify-center whitespace-nowrap rounded-md bg-[#D92638] px-5 text-sm font-medium text-white transition-colors hover:bg-[#B91C1C] disabled:opacity-60"
+                      >
+                        {dmSubmitting ? "Sending..." : "Send message"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCopyEmail}
+                        className="inline-flex min-h-[42px] cursor-pointer items-center whitespace-nowrap rounded-md border border-[#2A3142] px-3 text-xs font-medium text-[#CBD5E1] hover:border-[#CBD5E1] hover:text-white"
+                      >
+                        {emailCopied ? "Copied!" : "Copy email"}
+                      </button>
+                    </div>
+                  </form>
                 </div>
               ) : (
                 <div>
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <h2 className="text-lg font-semibold text-ink">GitHub</h2>
-                      <p className="mt-1 font-mono text-xs text-ink-muted">
+                      <h2 className="text-lg font-semibold text-white">GitHub</h2>
+                      <p
+                        className="mt-1 font-mono text-xs"
+                        style={{ color: accent }}
+                      >
                         {SITE_CONFIG.handle}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={handleCloseModal}
-                      className="inline-flex min-h-10 cursor-pointer items-center whitespace-nowrap rounded-md border border-rule px-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+                      className="inline-flex min-h-10 cursor-pointer items-center whitespace-nowrap rounded-md border border-[#2A3142] px-3 text-sm font-medium text-[#CBD5E1] transition-colors hover:border-[#CBD5E1] hover:text-white"
                     >
                       Close
                     </button>
                   </div>
-                  <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
+                  <p className="mt-3 text-sm leading-relaxed text-[#CBD5E1]">
                     Browse repositories, infrastructure tooling, and shipped web
                     apps.
                   </p>
@@ -1066,7 +1479,7 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                     href={SITE_CONFIG.githubUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-4 inline-flex min-h-[44px] items-center whitespace-nowrap rounded-md bg-accent px-5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+                    className="mt-4 inline-flex min-h-[44px] items-center whitespace-nowrap rounded-md bg-[#D92638] px-5 text-sm font-medium text-white transition-colors hover:bg-[#B91C1C]"
                   >
                     View GitHub
                   </a>
@@ -1105,7 +1518,7 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
               <button
                 type="button"
                 onClick={onExit}
-                className="inline-flex min-h-[40px] cursor-pointer items-center rounded-md border border-[#2A3142] px-4 text-xs font-medium text-white hover:border-[#00DD72]"
+                className="inline-flex min-h-[40px] cursor-pointer items-center rounded-md border border-[#2A3142] px-4 text-xs font-medium text-white hover:border-[#CBD5E1]"
               >
                 Exit to CV
               </button>

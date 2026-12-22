@@ -1,5 +1,7 @@
+import { color } from 'three/tsl'
 import { Game } from '../Game.js'
 import { InstancedGroup } from '../InstancedGroup.js'
+import { MeshDefaultMaterial } from '../Materials/MeshDefaultMaterial.js'
 
 export class Fences
 {
@@ -15,9 +17,14 @@ export class Fences
 
         // Descriptions > To extract colliders
         const descriptions = this.game.objects.getFromModel(base, {}, {})
-        
-        // Update materials 
-        this.game.materials.updateObject(base)
+
+        // Architectural dark obsidian/slate brushed-metal material (replaces rustic wood)
+        const fixtureMat = new MeshDefaultMaterial({ colorNode: color('#394154'), hasWater: false })
+        base.traverse((child) =>
+        {
+            if(child.isMesh)
+                child.material = fixtureMat
+        })
 
         // Setup base
         for(const child of base.children)

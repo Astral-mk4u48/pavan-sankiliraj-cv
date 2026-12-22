@@ -311,20 +311,25 @@
                 bottom calc(100% - 12px)
 
             .name
-                background #000000
+                background rgba(16, 20, 32, 0.92)
+                border 1px solid rgba(232, 121, 155, 0.55)
+                border-radius 4px
                 text-transform uppercase
-                color #ffffff
-                padding 2px 6px
-                letter-spacing 1px
+                color #F8F4F2
+                font-size 11px
+                font-weight 700
+                padding 3px 8px
+                letter-spacing 0.8px
                 text-align center
-                box-shadow 0 0 4px #00000077
+                box-shadow 0 4px 12px rgba(0, 0, 0, 0.45)
                 white-space nowrap
                 transform-origin 50% 80%
-                transform scale(0, 0)
-                transition transform 0.3s cubic-bezier(0.65,-1, 0.45, 1)
+                transform scale(1, 1)
+                transition transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s
+
+                @media only screen and (max-width 800px)
+                    font-size 9px
+                    padding 2px 6px
 
                 br
                     display none
-                    
-                    @media only screen and (max-width 520px)
-                        display initial

@@ -104,6 +104,14 @@ export class VisualVehicle
         // Chassis
         this.parts.chassis.rotation.reorder('YXZ')
         this.game.materials.updateObject(this.parts.chassis)
+
+        // Hide generic glowing triangle/cell meshes from the rover bed before mounting our custom astral-node core.
+        for(const name of [ 'cell1', 'cell2', 'cell3', 'energy' ])
+        {
+            if(this.parts[name])
+                this.parts[name].visible = false
+        }
+
         this.addBrandDetails()
         this.game.scene.add(this.parts.chassis)
 
@@ -154,20 +162,83 @@ export class VisualVehicle
         plateMesh.rotation.y = -Math.PI * 0.5
         this.parts.chassis.add(plateMesh)
 
-        // Subtle hardware bar + #00DD72 telemetry LED strip on roof rack.
+        // Hardware trim materials matching all 6 unified rover finishes
         this.trimMaterials = {
             crimsonObsidian: new MeshDefaultMaterial({ colorNode: color('#D92638'), hasWater: false }),
             studioWhite: new MeshDefaultMaterial({ colorNode: color('#0F4C81'), hasWater: false }),
-            emeraldCarbon: new MeshDefaultMaterial({ colorNode: color('#00DD72'), hasWater: false }),
+            emeraldCarbon: new MeshDefaultMaterial({ colorNode: color('#10B981'), hasWater: false }),
+            roseChrome: new MeshDefaultMaterial({ colorNode: color('#E8799B'), hasWater: false }),
+            overclockedCyan: new MeshDefaultMaterial({ colorNode: color('#22D3EE'), hasWater: false }),
+            astralStarfield: new MeshDefaultMaterial({ colorNode: color('#818CF8'), hasWater: false }),
         }
         this.trimBar = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 1.18), this.trimMaterials.crimsonObsidian)
         this.trimBar.position.set(-1.26, 0.42, 0)
         this.parts.chassis.add(this.trimBar)
 
-        const ledMat = new THREE.MeshBasicNodeMaterial({ colorNode: vec3(0, 1.65, 0.85) })
+        // Custom low-poly astral-node mini server core + radar module inside the rover bed
+        this.bedCore = new THREE.Group()
+        this.bedCore.position.set(-0.90, 0.24, 0)
+
+        const housingMat = new MeshDefaultMaterial({ colorNode: color('#1E2433'), hasWater: false })
+        const railMat = new MeshDefaultMaterial({ colorNode: color('#64748B'), hasWater: false })
+        const coreBox = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.34, 0.82), housingMat)
+        coreBox.castShadow = true
+        coreBox.receiveShadow = true
+        this.bedCore.add(coreBox)
+
+        // Brushed-metal rack rails flanking the server core
+        for(const rz of [ -0.42, 0.42 ])
+        {
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.38, 0.05), railMat)
+            rail.position.z = rz
+            this.bedCore.add(rail)
+        }
+
+        // Accent rib across top tied to active rover finish trim
+        this.bedAccentRib = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.05, 0.14), this.trimMaterials.crimsonObsidian)
+        this.bedAccentRib.position.set(0, 0.19, 0)
+        this.bedCore.add(this.bedAccentRib)
+
+        // 4 pulsing cyan/emerald telemetry LED bars along the rear face
+        this.bedLeds = []
+        for(let i = 0; i < 4; i++)
+        {
+            const intensity = uniform(i % 2 === 0 ? 1.85 : 0.4)
+            const ledColor = i % 2 === 0 ? vec3(0.13, 0.83, 0.93) : vec3(0.0, 0.87, 0.52)
+            const led = new THREE.Mesh(
+                new THREE.BoxGeometry(0.03, 0.045, 0.14),
+                new THREE.MeshBasicNodeMaterial({ colorNode: ledColor.mul(intensity) })
+            )
+            led.position.set(-0.295, 0.07 - Math.floor(i / 2) * 0.12, -0.18 + (i % 2) * 0.36)
+            this.bedCore.add(led)
+            this.bedLeds.push({ intensity, phase: i * 1.2 })
+        }
+
+        // Compact rotating low-poly radar dish / micro-antenna on rear corner
+        this.bedRadar = new THREE.Group()
+        this.bedRadar.position.set(0.12, 0.22, -0.28)
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.22, 8), railMat)
+        mast.position.y = 0.08
+        this.bedRadar.add(mast)
+        const dish = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.09, 10), railMat)
+        dish.rotation.x = Math.PI * 0.35
+        dish.position.set(0, 0.2, 0.02)
+        this.bedRadar.add(dish)
+        const ping = new THREE.Mesh(
+            new THREE.SphereGeometry(0.032, 8, 8),
+            new THREE.MeshBasicNodeMaterial({ colorNode: vec3(0.13, 0.83, 0.93).mul(1.7) })
+        )
+        ping.position.set(0, 0.24, 0.07)
+        this.bedRadar.add(ping)
+        this.bedCore.add(this.bedRadar)
+
+        this.parts.chassis.add(this.bedCore)
+
+        // Subtle roof telemetry pips
+        const ledMat = new THREE.MeshBasicNodeMaterial({ colorNode: vec3(0.13, 0.83, 0.93).mul(1.45) })
         for(const z of [ -0.22, 0, 0.22 ])
         {
-            const led = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.1), ledMat)
+            const led = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.05, 0.09), ledMat)
             led.position.set(-0.62, 0.62, z)
             this.parts.chassis.add(led)
         }
@@ -181,6 +252,8 @@ export class VisualVehicle
         this.paints.choices.crimsonObsidian = this.game.materials.createGradient('crimsonObsidianGradient', '#4A5263', '#252A36', this.game.materials.debugPanel?.addFolder({ title: 'crimsonObsidianGradient' }))
         this.paints.choices.studioWhite = this.game.materials.createGradient('studioWhiteGradient', '#F8FAFC', '#CBD5E1', this.game.materials.debugPanel?.addFolder({ title: 'studioWhiteGradient' }))
         this.paints.choices.emeraldCarbon = this.game.materials.createGradient('emeraldCarbonGradient', '#33594D', '#1B2B28', this.game.materials.debugPanel?.addFolder({ title: 'emeraldCarbonGradient' }))
+        this.paints.choices.roseChrome = this.game.materials.createGradient('roseChromeGradient', '#F0A8BE', '#4A3548', this.game.materials.debugPanel?.addFolder({ title: 'roseChromeGradient' }))
+        this.paints.choices.overclockedCyan = this.game.materials.createGradient('overclockedCyanGradient', '#2A4158', '#111824', this.game.materials.debugPanel?.addFolder({ title: 'overclockedCyanGradient' }))
         this.paints.choices.obsidian = this.paints.choices.crimsonObsidian
         this.paints.choices.red = this.game.materials.getFromName('redGradient')
         this.paints.choices.orange = this.game.materials.createGradient('orangeGradient', '#D92638', '#6E1423', this.game.materials.debugPanel?.addFolder({ title: 'orangeGradient' }))
@@ -258,6 +331,7 @@ export class VisualVehicle
             })()
 
             this.paints.choices.abyssal = material
+            this.paints.choices.astralStarfield = material
 
             // Debug
             if(this.game.debug.active && this.game.materials.debugPanel)
@@ -290,21 +364,33 @@ export class VisualVehicle
             if(this.trimBar && this.trimMaterials?.[name])
                 this.trimBar.material = this.trimMaterials[name]
 
+            if(this.bedAccentRib && this.trimMaterials?.[name])
+                this.bedAccentRib.material = this.trimMaterials[name]
+
             this.currentPaint = name
             return true
         }
 
         this.setPaintPreset = (preset = 'crimsonObsidian') =>
         {
-            this.paints.changeTo(this.trimMaterials?.[preset] ? preset : 'crimsonObsidian')
+            const safe = this.trimMaterials?.[preset] ? preset : 'crimsonObsidian'
+            if(this.game.achievements?.rewards?.set)
+            {
+                const ok = this.game.achievements.rewards.set(safe)
+                if(!ok)
+                    return false
+                return true
+            }
+            return this.paints.changeTo(safe)
         }
         
-        // Default to crisp luminous satin obsidian + crimson hardware trim.
-        this.setPaintPreset('crimsonObsidian')
+        // Restore persisted unlocked finish from Achievements (defaults to Crimson Obsidian)
+        const initialPaint = this.game.achievements?.rewards?.current?.name || 'crimsonObsidian'
+        this.paints.changeTo(initialPaint)
 
         this.game.achievements.events.on('rewardActiveChange', (reward) =>
         {
-            this.paints.changeTo(reward.name === 'red' ? 'crimsonObsidian' : reward.name)
+            this.paints.changeTo(reward.name || 'crimsonObsidian')
         })
     }
 
@@ -589,13 +675,19 @@ export class VisualVehicle
         // Boost animation
         this.boostAnimation.mix += (this.game.player.boosting ? 1 : - 1) * this.game.ticker.deltaScaled * this.boostAnimation.speed
         this.boostAnimation.mix = clamp(this.boostAnimation.mix, 0, 1)
-        // this.boostAnimation.mixUniform.value = remapClamp(this.boostAnimation.mix, 0, 0.2, 0, 1)
         this.boostAnimation.mixUniform.value = 1 - Math.pow(1 - this.boostAnimation.mix, 7)
-        if(this.parts.energy)
+
+        // Custom astral-node bed telemetry LEDs + radar dish rotation
+        if(this.bedRadar)
+            this.bedRadar.rotation.y += this.game.ticker.deltaScaled * (this.game.player.boosting ? 3.2 : 1.05)
+
+        if(this.bedLeds)
         {
-            this.parts.cell1.position.y = remapClamp(this.boostAnimation.mix, 0, 0.6, 0.2, 0)
-            this.parts.cell3.position.y = remapClamp(this.boostAnimation.mix, 0.2, 0.8, 0.2, 0)
-            this.parts.cell2.position.y = remapClamp(this.boostAnimation.mix, 0.4, 1, 0.2, 0)
+            const t = this.game.ticker.elapsed
+            for(const led of this.bedLeds)
+            {
+                led.intensity.value = Math.sin(t * (this.game.player.boosting ? 6.5 : 2.8) + led.phase) > 0.05 ? 2.15 : 0.35
+            }
         }
 
         // Screen position
