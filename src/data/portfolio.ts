@@ -1,4 +1,8 @@
-export type ProjectStatus = "Live" | "Hardware" | "Archived" | "In Build";
+export type ProjectStatus = "LIVE" | "IN DEV" | "HARDWARE" | "REPO";
+export type ProjectDomain =
+  | "Hardware & Robotics"
+  | "Full-Stack & AI"
+  | "Infrastructure";
 
 export interface ProjectSpec {
   label: string;
@@ -10,9 +14,13 @@ export interface ProjectItem {
   title: string;
   year: string;
   category: "Systems" | "Web" | "AI & Hardware" | "Full-Stack";
+  domain: ProjectDomain;
   status: ProjectStatus;
   summary: string;
   details: string;
+  problem: string;
+  architecture: string;
+  outcome: string;
   architectureNotes: string;
   specs: ProjectSpec[];
   stack: string[];
@@ -52,20 +60,35 @@ export interface RecognitionItem {
   note: string;
 }
 
+export interface HonorLedgerItem {
+  year: string;
+  title: string;
+  organization: string;
+  impact: string;
+  featured?: boolean;
+}
+
 export const SITE_CONFIG = {
   name: "Pavan Sankiliraj",
   handle: "@Astral-mk4u48",
   role: "Student developer, hardware-software integrator, and systems builder",
-  education: "Coppell High School 9 — Class of 2030",
+  education: "CHS9 · Class of 2030",
   location: "Coppell, TX",
   email: "me@pavan-sankiliraj.cv",
   githubUrl: "https://github.com/Astral-mk4u48",
   domain: "https://pavan-sankiliraj-cv.vercel.app",
-  bio: "Freshman at Coppell High School 9 (Class of 2030) building bare-metal Linux infrastructure, embedded ESP32-S3 hardware, and full-stack TypeScript and Python web systems.",
+  bio: "Freshman at Coppell High School 9 (Class of 2030) focused on robotics, CS&E, and AI—building bare-metal Linux homelabs, ESP32-S3 hardware, full-stack systems, and independent volunteer community websites.",
   portalHeadline: "Take the wheel.",
   portalSubtext:
     "Drive through astral-node, projects, and the robotics overlook inside an isolated Three.js and Rapier studio.",
   portalButtonLabel: "Launch /drive",
+} as const;
+
+export const FEATURED_RECOGNITION = {
+  badge: "MAY 2026 · DISTRICT HONOR",
+  title: "Coppell ISD Board of Trustees — Academic Achievement Recognition",
+  detail:
+    "Formally called up and honored by the Coppell ISD Board of Trustees for placing 3rd in the District.",
 } as const;
 
 export const BUILDER_CHAPTERS: BuilderChapter[] = [
@@ -73,33 +96,33 @@ export const BUILDER_CHAPTERS: BuilderChapter[] = [
     id: "hardware-bare-metal",
     title: "Hardware & Bare Metal",
     period: "2024 — 2027",
-    body: "I like understanding the metal underneath the abstraction. I stripped a Dell Latitude 7480 motherboard into a 32GB headless Ubuntu 24.04 LTS homelab (astral-node) with 1.6TB of storage, running containerized workloads, Tailscale exit-node routing, and PM2 daemons. On the bench, I wire ESP32-S3 microcontrollers with 1602 I2C displays for Texas TSA (StarkCore), engineered a vacuum-formed parabolic solar reflector that placed 3rd at DRSEF, and am building an AI-optimized Morphing Lattice Tumbleweed Rover for the 2026–2027 science fair cycle.",
+    body: "I prefer understanding the metal underneath the abstraction. I converted a Dell Latitude 7480 motherboard into a 32GB headless Ubuntu 24.04 LTS homelab (astral-node) paired with M.2 SATA and a dual-bay 2TB HDD dock. On the bench, I build StarkCore ESP32-S3 hardware with 1602 I2C displays for Texas TSA, engineered a vacuum-formed parabolic solar reflector (DRSEF 3rd Place), and am researching an AI-optimized Morphing Lattice Tumbleweed Rover for DRSEF Senior Division.",
     notes: [
-      "Host: Dell Latitude 7480 logic board, 32GB DDR4, Ubuntu 24.04 LTS",
-      "Embedded: ESP32-S3, 1602 I2C LCD, MicroPython & C++ sensor loops",
-      "Research: Vacuum-formed parabolic solar reflector (DRSEF 3rd Place) & Morphing Lattice Rover",
+      "astral-node: Dell Latitude 7480 · 32GB DDR4 · M.2 SATA + dual-bay 2TB HDD dock",
+      "Embedded: ESP32-S3 · 1602 I2C LCD · MicroPython & C++ sensor loops",
+      "Research: DRSEF parabolic solar reflector (3rd) & Senior Division Tumbleweed Rover",
     ],
   },
   {
-    id: "full-stack-systems",
-    title: "Full-Stack Systems",
+    id: "production-software-ai",
+    title: "Production Software & AI",
     period: "2025 — 2026",
-    body: "Software has to stay fast and maintainable after launch day. I build web platforms and APIs with Next.js, TypeScript, FastAPI, Supabase PostgreSQL with Row-Level Security, Docker, and Upstash Redis queues. From multi-tenant webhook delivery pipelines with retry visibility to real-time telemetry dashboards streaming metrics off my home rack, I prioritize explicit schemas, honest failure modes, and clean operational boundaries.",
+    body: "Software has to stay reliable past launch day. I build web platforms, multi-tenant webhook pipelines, and AI workflows using Next.js, TypeScript, FastAPI, Supabase, LangGraph, Ollama, Docker, and Upstash Redis. Alongside my core systems work, I take on independent volunteer community web development to ship practical tools for local organizations.",
     notes: [
-      "Web & API: Next.js, TypeScript, React, FastAPI, Tailwind CSS",
-      "Data & Infra: Supabase RLS, Upstash Redis, Docker, PM2, Vercel",
-      "Observability: Remote node telemetry decoupled from home LAN via Redis",
+      "Stack: Next.js · TypeScript · FastAPI · Supabase · LangGraph · Ollama",
+      "Infra: Outbound Redis telemetry · BullMQ retry queues · Cloudflare DNS",
+      "Outreach: Independent volunteer community web development",
     ],
   },
   {
-    id: "community-leadership",
-    title: "Community & Leadership",
+    id: "leadership-discipline",
+    title: "Leadership & Discipline",
     period: "2024 — Present",
-    body: "Engineering matters most when people actually rely on it. I serve as Co-Executive and Student Central Technician Operator for Water the Willow, a 501(c)(3) non-profit where I built volunteer shift operations and ran technical coordination alongside Class of 2030 coursework at Coppell High School 9. I also lead frontend engineering for Coding Buds and coordinate digital fundraising infrastructure for America 4 Africa.",
+    body: "I serve as CTO of America 4 Africa (A4A) and Co-Executive & Student Central Technician Operator of Water the Willow, a youth-led 501(c)(3) non-profit. Outside the terminal, I maintain NJHS membership with 250+ service hours, train in MATHCOUNTS problem-solving, and practice Taekwondo 4x/week as a Brown Belt at Vanguard Martial Arts.",
     notes: [
+      "America 4 Africa (A4A): Chief Technology Officer (architecture & infra)",
       "Water the Willow 501(c)(3): Co-Executive & Student Central Technician Operator",
-      "Coding Buds: Lead Volunteer Web Developer (mentorship platform & DNS/email)",
-      "America 4 Africa: Digital Systems & Fundraising Lead (250+ service hours)",
+      "Discipline: NJHS 250+ service hrs · MATHCOUNTS · Taekwondo Brown Belt (4x/wk)",
     ],
   },
 ];
@@ -114,18 +137,25 @@ export const PROJECTS: ProjectItem[] = [
     title: "Morphing Lattice Tumbleweed Rover",
     year: "2026–2027",
     category: "AI & Hardware",
-    status: "In Build",
+    domain: "Hardware & Robotics",
+    status: "IN DEV",
     summary:
-      "Adaptive wind-driven rover using an AI-optimized morphing lattice shell for planetary locomotion and terrain anchoring.",
+      "DRSEF Senior Division rover using an AI-optimized morphing lattice structure for wind-driven mobility and terrain anchoring.",
     details:
-      "Ongoing 2026–2027 Dallas Regional Science & Engineering Fair (DRSEF) research project combining structural simulation, PyTorch geometry optimization, CAD modeling, and embedded ESP32-S3 control.",
+      "Active 2026–2027 Dallas Regional Science & Engineering Fair (DRSEF) Senior Division research project combining structural simulation, PyTorch optimization, CAD prototyping, and embedded ESP32-S3 control.",
+    problem:
+      "Fixed-geometry wind-driven rovers lose traction, bounce erratically, and cannot anchor across uneven terrain.",
+    architecture:
+      "Offline Python/PyTorch optimization evaluates compliant lattice stiffness configurations, exporting parametric CAD shells paired with ESP32-S3 IMU orientation polling and C++ actuation.",
+    outcome:
+      "Active Senior Division DRSEF research platform iterating on adaptive rolling geometry and terrain anchoring.",
     architectureNotes:
-      "Evaluates compliant lattice stiffness configurations in Python/PyTorch offline, exports printable CAD node variants, and pairs onboard IMU orientation polling on an ESP32-S3 with C++ actuation routines to shift center of mass across uneven terrain.",
+      "Offline Python/PyTorch optimization evaluates compliant lattice stiffness configurations, exporting parametric CAD shells paired with ESP32-S3 IMU orientation polling and C++ actuation.",
     specs: [
-      { label: "Target", value: "DRSEF 2026–2027" },
+      { label: "Division", value: "DRSEF Senior (2026–2027)" },
       { label: "MCU", value: "ESP32-S3 (C++)" },
       { label: "Optimizer", value: "Python / PyTorch" },
-      { label: "Structure", value: "Parametric CAD Lattice" },
+      { label: "Frame", value: "Parametric CAD Lattice" },
     ],
     stack: ["Python", "PyTorch", "C++", "ESP32-S3", "CAD"],
     featured: true,
@@ -135,20 +165,27 @@ export const PROJECTS: ProjectItem[] = [
     title: "astral-node Homelab & Telemetry",
     year: "2026",
     category: "Systems",
-    status: "Live",
+    domain: "Infrastructure",
+    status: "LIVE",
     summary:
-      "Distributed server telemetry monitor streaming live node health, CPU/memory metrics, and daemon status from a headless Ubuntu rack.",
+      "Distributed observability pipeline streaming live CPU, memory, and daemon metrics off a headless Dell Latitude 7480 Ubuntu homelab.",
     details:
-      "Lightweight collector managed by PM2 on my repurposed Dell Latitude 7480 (32GB DDR4, Ubuntu 24.04 LTS) pushes structured snapshots to Upstash Redis, paired with a Next.js observability dashboard deployed on Vercel.",
+      "Managed by PM2 on astral-node (Dell Latitude 7480, 32GB DDR4, M.2 SATA + dual-bay 2TB HDD dock, Ubuntu 24.04 LTS). Pushes structured snapshots outbound to Upstash Redis for a Vercel-hosted Next.js telemetry dashboard.",
+    problem:
+      "Needed 24/7 visibility into homelab health and background daemons without exposing inbound home network ports or running a heavy monitoring stack.",
+    architecture:
+      "PM2 collector pushes signed telemetry heartbeats outbound over HTTPS into Upstash Redis with short TTL keys; the Next.js dashboard reads Redis directly from Vercel.",
+    outcome:
+      "Live HTTP 200 observability console decoupled from home ISP hiccups with zero inbound port forwarding.",
     architectureNotes:
-      "Avoids exposing inbound homelab ports by pushing signed telemetry heartbeats outbound over HTTPS into Upstash Redis with short TTL keys. The Vercel frontend reads Redis snapshots directly so node checks remain available even during home ISP hiccups.",
+      "PM2 collector pushes signed telemetry heartbeats outbound over HTTPS into Upstash Redis with short TTL keys; the Next.js dashboard reads Redis directly from Vercel.",
     specs: [
-      { label: "Host", value: "Dell Latitude 7480 (32GB)" },
-      { label: "OS", value: "Ubuntu 24.04 LTS" },
-      { label: "Broker", value: "Upstash Redis + PM2" },
-      { label: "Endpoint", value: "HTTP 200 Verified" },
+      { label: "Host", value: "Dell Latitude 7480 (32GB DDR4)" },
+      { label: "Storage", value: "M.2 SATA + Dual-Bay 2TB HDD" },
+      { label: "OS / Mesh", value: "Ubuntu 24.04 LTS · Tailscale" },
+      { label: "Pipeline", value: "PM2 -> Upstash Redis -> Vercel" },
     ],
-    stack: ["Next.js", "TypeScript", "Upstash Redis", "PM2", "Docker", "Tailscale"],
+    stack: ["Ubuntu 24.04 LTS", "Docker", "Tailscale", "PM2", "Upstash Redis", "Next.js"],
     liveUrl: "https://astral-node-telemetry.vercel.app",
     repoUrl: "https://github.com/Astral-mk4u48/astral-node-telemetry",
     featured: true,
@@ -156,20 +193,27 @@ export const PROJECTS: ProjectItem[] = [
   {
     slug: "water-the-willow",
     title: "Water the Willow",
-    year: "2025–2026",
+    year: "2025–Present",
     category: "Web",
-    status: "Archived",
+    domain: "Full-Stack & AI",
+    status: "IN DEV",
     summary:
-      "501(c)(3) non-profit volunteer operations portal handling shift scheduling, signups, and verified service hour reporting.",
+      "Active 501(c)(3) youth-led non-profit platform for volunteer shift scheduling, event operations, and verified service-hour tracking.",
     details:
-      "Built as Co-Executive and Student Central Technician Operator to coordinate community events, volunteer shifts, and attendance exports. Custom domain waterthewillow.org is currently offline; full architecture specs remain documented here.",
+      "Built as Co-Executive and Student Central Technician Operator for Water the Willow (waterthewillow.org). Currently under active development for upcoming community drives, shift check-ins, and reporting workflows.",
+    problem:
+      "Managing youth-led volunteer events across spreadsheets created fragmented signups and slow service-hour verification.",
+    architecture:
+      "Relational PostgreSQL schema for shift slots, check-in states, and CSV hour-ledger exports behind a mobile-first Next.js and TypeScript web platform.",
+    outcome:
+      "Active / In Development flagship platform supporting Water the Willow's 501(c)(3) volunteer logistics.",
     architectureNotes:
-      "Structured around relational shift slots, attendee check-in states, and CSV hour-ledger exports backed by PostgreSQL. Designed for rapid mobile check-in on low-bandwidth event venues.",
+      "Relational PostgreSQL schema for shift slots, check-in states, and CSV hour-ledger exports behind a mobile-first Next.js and TypeScript web platform.",
     specs: [
-      { label: "Org", value: "501(c)(3) Non-Profit" },
-      { label: "Role", value: "Co-Exec & Tech Operator" },
-      { label: "Domain", value: "Offline (Archived)" },
-      { label: "Data", value: "PostgreSQL Schema" },
+      { label: "Status", value: "Active / In Development" },
+      { label: "Entity", value: "501(c)(3) Non-Profit" },
+      { label: "Role", value: "Co-Exec & Central Tech Op" },
+      { label: "Domain", value: "waterthewillow.org" },
     ],
     stack: ["Next.js", "TypeScript", "Tailwind CSS", "PostgreSQL"],
     featured: true,
@@ -179,18 +223,25 @@ export const PROJECTS: ProjectItem[] = [
     title: "Multi-Tenant Event Analytics",
     year: "2026",
     category: "Full-Stack",
-    status: "Live",
+    domain: "Infrastructure",
+    status: "LIVE",
     summary:
-      "Multi-tenant event ingestion pipeline and cryptographically signed outbound webhook delivery platform.",
+      "Multi-tenant event ingestion engine and cryptographically signed outbound webhook delivery platform.",
     details:
-      "Engineered isolated tenant API keys, PostgreSQL Row-Level Security boundaries, Redis/BullMQ-backed background workers with exponential retry handling, and a live delivery analytics console.",
+      "Isolated tenant API keys backed by PostgreSQL Row-Level Security, Redis/BullMQ durable worker queues with exponential backoff retries, HMAC-SHA256 signing, and a live delivery log dashboard.",
+    problem:
+      "Unreliable downstream webhook receivers can block API ingestion requests and drop critical tenant events.",
+    architecture:
+      "Decouples fast ingestion acknowledgment from outbound HTTP delivery using Redis/BullMQ workers, HMAC-SHA256 payload signatures, and RLS-isolated delivery attempt tables.",
+    outcome:
+      "Production-deployed multi-tenant platform with verifiable tenant isolation and retry visibility.",
     architectureNotes:
-      "Separates fast ingestion acknowledgment from unreliable third-party webhook targets using durable queue workers, HMAC payload signing, and per-tenant delivery attempt logs.",
+      "Decouples fast ingestion acknowledgment from outbound HTTP delivery using Redis/BullMQ workers, HMAC-SHA256 payload signatures, and RLS-isolated delivery attempt tables.",
     specs: [
       { label: "Isolation", value: "PostgreSQL RLS" },
       { label: "Queue", value: "Redis / BullMQ" },
-      { label: "Signing", value: "HMAC-SHA256" },
-      { label: "Endpoint", value: "HTTP 200 Verified" },
+      { label: "Security", value: "HMAC-SHA256 Signing" },
+      { label: "Deploy", value: "Live on Vercel" },
     ],
     stack: ["Next.js", "TypeScript", "PostgreSQL", "Redis", "BullMQ", "Vercel"],
     liveUrl: "https://multi-tenant-event-analytics.vercel.app",
@@ -202,20 +253,27 @@ export const PROJECTS: ProjectItem[] = [
     title: "StarkCore ESP32-S3",
     year: "2025–2026",
     category: "AI & Hardware",
-    status: "Hardware",
+    domain: "Hardware & Robotics",
+    status: "HARDWARE",
     summary:
-      "Texas TSA embedded hardware system pairing an ESP32-S3 controller with 1602 I2C display telemetry and async sensor loops.",
+      "Texas TSA embedded hardware model pairing an ESP32-S3 controller with a 1602 I2C display and asynchronous sensor telemetry.",
     details:
-      "Low-level MicroPython and C++ control routines driving environmental sensors, I2C LCD telemetry views, and serial bridge messaging while managing microcontroller power budgets.",
+      "Custom MicroPython and C++ routines running environmental sensor polling, character LCD status framing, and serial/Wi-Fi bridge messaging within constrained SRAM and power budgets.",
+    problem:
+      "Blocking sensor reads stall embedded LCD refreshes and drop inbound telemetry commands.",
+    architecture:
+      "Non-blocking polling scheduler separates I2C 1602 character updates from UART/Wi-Fi packet buffering in static SRAM buffers.",
+    outcome:
+      "Competition-ready Texas TSA hardware model with responsive local readout and IoT bridge source on GitHub.",
     architectureNotes:
-      "Uses non-blocking polling intervals to keep the 1602 I2C display crisp and responsive while buffering UART/Wi-Fi bridge payloads cleanly in constrained SRAM.",
+      "Non-blocking polling scheduler separates I2C 1602 character updates from UART/Wi-Fi packet buffering in static SRAM buffers.",
     specs: [
-      { label: "Event", value: "Texas TSA Hardware" },
-      { label: "Controller", value: "ESP32-S3 (240MHz)" },
+      { label: "Event", value: "Texas TSA Hardware Model" },
+      { label: "MCU", value: "ESP32-S3 (240MHz)" },
       { label: "Display", value: "1602 Character I2C" },
-      { label: "Firmware", value: "MicroPython / C++" },
+      { label: "Code", value: "MicroPython / C++" },
     ],
-    stack: ["ESP32-S3", "MicroPython", "C++", "I2C 1602", "Thonny IDE"],
+    stack: ["ESP32-S3", "MicroPython", "C++", "I2C/Sensors", "UART Bridge"],
     repoUrl: "https://github.com/Astral-mk4u48/Pavan-IoT-Bridge",
     featured: true,
   },
@@ -224,20 +282,27 @@ export const PROJECTS: ProjectItem[] = [
     title: "pavan-sankiliraj.cv 3D Engine",
     year: "2026",
     category: "Full-Stack",
-    status: "Live",
+    domain: "Full-Stack & AI",
+    status: "LIVE",
     summary:
-      "Dual-architecture portfolio isolating a zero-WebGL editorial CV at / from a drivable Three.js and Rapier physics world at /drive.",
+      "Dual-architecture portfolio isolating a zero-WebGL editorial CV at / from a drivable Three.js and Rapier world at /drive.",
     details:
-      "Shares one single-source data module synced into the Vite-built world-engine iframe while keeping the primary CV fast, crisp, and completely decoupled from heavy 3D assets.",
+      "Syncs a single source-of-truth TypeScript module into the Vite-built 3D studio while keeping the main CV fast, accessible, and completely free of heavy WebGL bundles.",
+    problem:
+      "Embedding Three.js physics directly inside a portfolio CV hurts initial load speed, SEO, and readability on mobile.",
+    architecture:
+      "Next.js App Router isolates the lightweight CV at / with weekly GitHub ISR and mounts the Vite world-engine iframe exclusively on /drive over an origin-checked postMessage bridge.",
+    outcome:
+      "Zero Three.js bytes shipped on / with a full interactive 3D world waiting at /drive.",
     architectureNotes:
-      "Next.js App Router serves the static-friendly editorial CV at / with zero Three.js chunks. Navigating to /drive dynamically mounts the iframe bridge using origin-checked postMessage events for modals, sound state, telemetry, and clean exit routing back to /.",
+      "Next.js App Router isolates the lightweight CV at / with weekly GitHub ISR and mounts the Vite world-engine iframe exclusively on /drive over an origin-checked postMessage bridge.",
     specs: [
       { label: "CV Route", value: "/ (0 KB Three.js)" },
-      { label: "World Route", value: "/drive (Isolated)" },
+      { label: "3D Route", value: "/drive (Isolated)" },
       { label: "Physics", value: "Rapier 3D WASM" },
-      { label: "Bridge", value: "Typed postMessage" },
+      { label: "Sync", value: "Weekly GitHub ISR" },
     ],
-    stack: ["Next.js 16", "TypeScript", "Three.js", "Rapier", "Framer Motion"],
+    stack: ["Next.js", "TypeScript", "Three.js", "Rapier", "Framer Motion"],
     internalRoute: "/drive",
     liveUrl: "https://pavan-sankiliraj-cv.vercel.app",
     repoUrl: "https://github.com/Astral-mk4u48/pavan-sankiliraj-cv",
@@ -248,18 +313,25 @@ export const PROJECTS: ProjectItem[] = [
     title: "Rune Health",
     year: "2025–2026",
     category: "Full-Stack",
-    status: "Live",
+    domain: "Full-Stack & AI",
+    status: "LIVE",
     summary:
-      "AI-powered health platform delivering real-time caloric charting, natural-language food logging, and workout guidance.",
+      "AI-powered health platform delivering real-time macro charting, natural-language food logging, and 400+ exercise guides.",
     details:
-      "Engineered with Next.js, Supabase PostgreSQL with Row-Level Security, Google OAuth, Resend, and Gemini 2.5 Flash. Includes 400+ exercises with form guides, 500+ customizable recipes, and an interactive coach.",
+      "Built with Next.js, Supabase PostgreSQL with Row-Level Security, Google OAuth, Resend, and Gemini 2.5 Flash for structured meal parsing and ingredient swaps.",
+    problem:
+      "Manual calorie logging and scattered workout spreadsheets make daily nutrition and training tracking slow.",
+    architecture:
+      "Gemini 2.5 Flash transforms free-text meal entries into validated JSON macro records persisted per user under Supabase RLS policies.",
+    outcome:
+      "Live full-stack app shipping 400+ exercises, 500+ recipes, leaderboards, and interactive charting.",
     architectureNotes:
-      "Parses free-text meal descriptions through Gemini 2.5 Flash into validated structured macro records stored per authenticated user under Supabase RLS policies.",
+      "Gemini 2.5 Flash transforms free-text meal entries into validated JSON macro records persisted per user under Supabase RLS policies.",
     specs: [
-      { label: "Auth/DB", value: "Supabase RLS + OAuth" },
-      { label: "AI", value: "Gemini 2.5 Flash" },
-      { label: "Catalog", value: "400+ Exercises / 500+ Recipes" },
-      { label: "Endpoint", value: "HTTP 200 Verified" },
+      { label: "Database", value: "Supabase PostgreSQL + RLS" },
+      { label: "AI Layer", value: "Gemini 2.5 Flash" },
+      { label: "Catalog", value: "400+ Exercises · 500+ Recipes" },
+      { label: "Deploy", value: "Live on Vercel" },
     ],
     stack: ["Next.js", "TypeScript", "Supabase", "Gemini 2.5 Flash", "Resend"],
     liveUrl: "https://aurahealth-seven.vercel.app",
@@ -267,45 +339,89 @@ export const PROJECTS: ProjectItem[] = [
     featured: false,
   },
   {
+    slug: "a4a-platform",
+    title: "America 4 Africa (A4A)",
+    year: "2026–Present",
+    category: "Web",
+    domain: "Full-Stack & AI",
+    status: "LIVE",
+    summary:
+      "Digital fundraising infrastructure, donation portal routing, and campaign platform built as CTO of America 4 Africa.",
+    details:
+      "Coordinates campaign web architecture, donor routing reliability, and promotional landing layouts for regional aid initiatives.",
+    problem:
+      "Aid campaigns needed trustworthy, fast-loading donation routing without complex operational overhead.",
+    architecture:
+      "Static-first responsive platform deployed on Vercel with streamlined donation routing links and clear campaign structure.",
+    outcome:
+      "Live digital infrastructure powering ongoing America 4 Africa outreach.",
+    architectureNotes:
+      "Static-first responsive platform deployed on Vercel with streamlined donation routing links and clear campaign structure.",
+    specs: [
+      { label: "Role", value: "Chief Technology Officer" },
+      { label: "Focus", value: "Fundraising & Routing Infra" },
+      { label: "Host", value: "Vercel" },
+      { label: "Source", value: "GitHub Public Repo" },
+    ],
+    stack: ["HTML/CSS", "JavaScript", "Cloudflare DNS", "Vercel"],
+    liveUrl: "https://a4a-cmsn.vercel.app",
+    repoUrl: "https://github.com/Astral-mk4u48/A4A",
+    featured: false,
+  },
+  {
     slug: "astral-node",
     title: "astral-node Bare Metal",
     year: "2026",
     category: "Systems",
-    status: "Hardware",
+    domain: "Infrastructure",
+    status: "HARDWARE",
     summary:
-      "Headless Ubuntu 24.04 LTS homelab built on a stripped Dell Latitude 7480 motherboard with 32GB DDR4 and 1.6TB storage.",
+      "Headless Ubuntu 24.04 LTS homelab built from a stripped Dell Latitude 7480 motherboard with 32GB DDR4 and dual-bay 2TB HDD dock.",
     details:
-      "Custom low-power bare-metal Linux node orchestrating Docker containers, Tailscale exit-node routing, PM2 background daemons, Upstash Redis sync, and remote code-server workspaces.",
+      "Low-power bare-metal Linux node orchestrating Docker containers, Tailscale exit-node routing, PM2 background daemons, Upstash Redis sync, and remote workspaces.",
+    problem:
+      "Running always-on services on cloud VMs gets expensive and limits hands-on Linux infrastructure learning.",
+    architecture:
+      "Repurposed Latitude 7480 logic board configured headless with M.2 SATA boot storage, dual-bay 2TB HDD dock for data, Tailscale mesh networking, and PM2 process supervision.",
+    outcome:
+      "Silent, reliable 24/7 home server powering telemetry, containers, and remote development.",
     architectureNotes:
-      "Reclaims mobile Intel silicon with built-in battery UPS characteristics and silent thermals, eliminating rack fan noise while maintaining 24/7 uptime for homelab services.",
+      "Repurposed Latitude 7480 logic board configured headless with M.2 SATA boot storage, dual-bay 2TB HDD dock for data, Tailscale mesh networking, and PM2 process supervision.",
     specs: [
       { label: "Board", value: "Dell Latitude 7480" },
       { label: "Memory", value: "32GB DDR4" },
-      { label: "Storage", value: "1.6TB Total" },
-      { label: "Mesh", value: "Tailscale Exit Node" },
+      { label: "Storage", value: "M.2 SATA + Dual-Bay 2TB HDD Dock" },
+      { label: "OS / Stack", value: "Ubuntu 24.04 · Docker · Tailscale" },
     ],
-    stack: ["Ubuntu 24.04 LTS", "Docker", "Tailscale", "PM2", "Linux"],
+    stack: ["Ubuntu 24.04 LTS", "Docker", "Tailscale", "PM2", "Git"],
     featured: false,
   },
   {
     slug: "coding-buds-platform",
     title: "Coding Buds Platform",
-    year: "2026",
+    year: "2025–2026",
     category: "Web",
-    status: "Live",
+    domain: "Full-Stack & AI",
+    status: "LIVE",
     summary:
-      "Frontend architecture, responsive mentorship tracks, and serverless email routing for a peer programming organization.",
+      "Frontend architecture and mentorship tutorial tracks built during tenure as Web Developer & Python Club Tutor.",
     details:
-      "Modernized layout systems for cross-device stability on student laptops and wired serverless contact workflows using Cloudflare DNS and Resend/EmailJS.",
+      "Refactored responsive layouts for student devices, built step-by-step instructional pages, and mentored peers in Python fundamentals (past role).",
+    problem:
+      "Beginner programming tracks needed clear, mobile-friendly tutorial layouts that loaded instantaneously on school devices.",
+    architecture:
+      "Componentized static web structure paired with serverless form routing over Cloudflare DNS and Vercel.",
+    outcome:
+      "Shipped live demo and tutorial repository used by student learners.",
     architectureNotes:
-      "Static-first tutorial structure paired with zero-server form routing so the organization pays zero ongoing compute cost.",
+      "Componentized static web structure paired with serverless form routing over Cloudflare DNS and Vercel.",
     specs: [
-      { label: "Role", value: "Lead Volunteer Dev" },
-      { label: "DNS/Mail", value: "Cloudflare + Resend" },
-      { label: "Track", value: "Peer Mentorship" },
-      { label: "Endpoint", value: "HTTP 200 Verified" },
+      { label: "Role", value: "Former Web Dev & Python Tutor" },
+      { label: "Period", value: "2025–2026 (Past Role)" },
+      { label: "Deploy", value: "Vercel" },
+      { label: "Source", value: "Coding-Buds-Tutorial" },
     ],
-    stack: ["Next.js", "JavaScript", "HTML5/CSS3", "Cloudflare DNS", "Resend"],
+    stack: ["HTML/CSS", "JavaScript", "Python", "Cloudflare DNS", "Vercel"],
     liveUrl: "https://coding-buds-demo.vercel.app",
     repoUrl: "https://github.com/Astral-mk4u48/Coding-Buds-Tutorial",
     featured: false,
@@ -315,137 +431,200 @@ export const PROJECTS: ProjectItem[] = [
     title: "ReBoot Servers",
     year: "2025–2026",
     category: "AI & Hardware",
-    status: "Hardware",
+    domain: "Hardware & Robotics",
+    status: "HARDWARE",
     summary:
-      "Custom 3D-printed tower home servers built from refurbished laptop motherboards with UPS backup and status screens.",
+      "Custom 3D-printed tower enclosures turning refurbished laptop motherboards into silent home servers with UPS backup.",
     details:
-      "Hardware initiative converting decommissioned laptop logic boards into quiet desktop tower servers featuring battery UPS failover and front-panel status telemetry.",
+      "Hardware teardown and enclosure design repurposing decommissioned logic boards with vertical airflow channels, battery UPS failover, and front-panel status readouts.",
+    problem:
+      "Functional laptop motherboards are routinely discarded when screens or hinges fail, even though they make efficient low-wattage servers.",
+    architecture:
+      "Parametric 3D-printed vertical chimney chassis aligning custom standoffs with stock heatsink blowers and integrated battery power retention.",
+    outcome:
+      "Reusable hardware architecture extending retired laptop silicon into home infrastructure.",
     architectureNotes:
-      "Models vertical chimney airflow around custom standoff plates so stock laptop heatsinks cool continuously under sustained server loads.",
+      "Parametric 3D-printed vertical chimney chassis aligning custom standoffs with stock heatsink blowers and integrated battery power retention.",
     specs: [
-      { label: "Enclosure", value: "3D-Printed Tower" },
-      { label: "Core", value: "Refurbished Logic Boards" },
-      { label: "Power", value: "Integrated UPS Failover" },
-      { label: "UI", value: "Front-Panel Status Screen" },
+      { label: "Enclosure", value: "3D-Printed Vertical Tower" },
+      { label: "Core", value: "Laptop Logic Boards" },
+      { label: "Power", value: "Battery UPS Failover" },
+      { label: "Process", value: "Hardware Teardown & CAD" },
     ],
-    stack: ["3D Printing", "CAD", "Linux", "Hardware", "UPS Power"],
+    stack: ["3D Prototyping", "Hardware Teardown", "Ubuntu 24.04 LTS", "UPS Power"],
     featured: false,
-  },
-  {
-    slug: "itinerove",
-    title: "Itinerove",
-    year: "2025–2026",
-    category: "Full-Stack",
-    status: "Archived",
-    summary:
-      "AI-powered travel itinerary planner grounded in real-time Google Maps and Places venue validation.",
-    details:
-      "FastAPI backend integrating Google Maps and Places APIs to verify venue hours, transit distances, and realistic day-by-day route sequencing. Custom domain itinerove.com is currently offline.",
-    architectureNotes:
-      "Validates LLM-suggested stops against live Places responses before committing schedule blocks, preventing hallucinated locations and impossible transit hops.",
-    specs: [
-      { label: "Backend", value: "FastAPI (Python)" },
-      { label: "Grounding", value: "Google Maps & Places" },
-      { label: "Domain", value: "Offline (Archived)" },
-      { label: "Frontend", value: "Next.js / TypeScript" },
-    ],
-    stack: ["FastAPI", "Python", "Google Maps API", "Next.js", "TypeScript"],
-    featured: false,
-  },
-];
-
-export const EXPERIENCE: ExperienceItem[] = [
-  {
-    role: "Co-Executive & Student Central Technician Operator",
-    organization: "Water the Willow (501(c)(3))",
-    period: "2025 – Present",
-    summary:
-      "Led technical operations and executive coordination for community initiatives and volunteer logistics.",
-    highlights: [
-      "Built the volunteer operations portal for shift registration and verified service hour exports.",
-      "Coordinated live technical operations across student-run civic events.",
-    ],
-  },
-  {
-    role: "Lead Volunteer Web Developer",
-    organization: "Coding Buds (Student Org)",
-    period: "April 2026 – Present",
-    summary:
-      "Architected front-end layout systems and serverless email routing for a peer-to-peer programming mentorship platform.",
-    highlights: [
-      "Maintained cross-device stability and fast load performance across student devices.",
-      "Implemented serverless email routing using Cloudflare DNS management and EmailJS/Resend.",
-    ],
-  },
-  {
-    role: "Digital Systems & Fundraising Lead (Volunteer)",
-    organization: "America 4 Africa (A4A) Club",
-    period: "February 2026 – Present",
-    summary:
-      "Coordinated digital campaign infrastructure and donation platform routing for regional aid initiatives.",
-    highlights: [
-      "Configured and monitored digital donation platforms for reliable transaction routing and donor tracking.",
-      "Aligned promotional web components with club outreach and transparency goals.",
-    ],
   },
 ];
 
 export const SKILL_GROUPS: SkillGroup[] = [
   {
     label: "Languages",
-    items: ["Python", "TypeScript", "JavaScript", "C++", "SQL", "HTML5 & CSS3"],
+    items: ["Python", "TypeScript", "JavaScript", "C++", "SQL", "HTML/CSS"],
   },
   {
-    label: "Web, APIs & Email",
-    items: ["Next.js", "React", "FastAPI", "Tailwind CSS", "Resend / EmailJS"],
+    label: "Full-Stack & AI",
+    items: ["Next.js", "React", "FastAPI", "Supabase", "LangGraph", "Ollama", "Vercel"],
   },
   {
-    label: "Cloud, Data & Ops",
+    label: "Hardware & Embedded",
+    items: ["ESP32-S3", "MicroPython", "I2C/Sensors", "3D Prototyping", "Hardware Teardown"],
+  },
+  {
+    label: "Systems & Infra",
     items: [
-      "Supabase (PostgreSQL & RLS)",
-      "Upstash Redis",
-      "Docker",
       "Ubuntu 24.04 LTS",
-      "Cloudflare DNS & Workers",
-      "Vercel",
-      "PM2 / Tailscale",
+      "Docker",
+      "Tailscale",
+      "PM2",
+      "Cloudflare DNS",
+      "Upstash Redis",
+      "Git",
+    ],
+  },
+];
+
+export const HONORS_LEDGER: HonorLedgerItem[] = [
+  {
+    year: "2026",
+    title: "CISD Board of Trustees Academic Achievement Recognition",
+    organization: "Coppell ISD Board of Trustees · May 2026",
+    impact:
+      "Formally called up and honored by the Coppell ISD Board of Trustees for placing 3rd in the District.",
+    featured: true,
+  },
+  {
+    year: "2026",
+    title: "Dallas Regional Science & Engineering Fair (DRSEF)",
+    organization: "Junior Division — Physics & Astronomy",
+    impact:
+      "3rd Place regionally for a vacuum-formed parabolic solar reflector with measured thermal efficiency data.",
+  },
+  {
+    year: "2026–2027",
+    title: "DRSEF Senior Division Research",
+    organization: "Independent Engineering Research",
+    impact:
+      "AI-Optimized Morphing Lattice Tumbleweed Rover for adaptive wind-driven mobility and terrain anchoring.",
+  },
+  {
+    year: "Present",
+    title: "America 4 Africa (A4A) — CTO",
+    organization: "Youth Humanitarian Initiative",
+    impact:
+      "Leading technical architecture, donation routing, and digital platform infrastructure.",
+  },
+  {
+    year: "Present",
+    title: "Water the Willow — Co-Executive & Student Central Technician Operator",
+    organization: "501(c)(3) Youth-Led Non-Profit (waterthewillow.org)",
+    impact:
+      "Operating non-profit platform engineering and volunteer logistics (Status: Active / In Development).",
+  },
+  {
+    year: "Present",
+    title: "Texas TSA Competitor",
+    organization: "Technology Student Association",
+    impact:
+      "Competing in Computer Science, Web Design, and Architectural Design (StarkCore ESP32-S3 hardware model).",
+  },
+  {
+    year: "2026",
+    title: "National Junior Honor Society (NJHS)",
+    organization: "Community Service & Leadership",
+    impact: "250+ verified hours of community service.",
+  },
+  {
+    year: "2025–2026",
+    title: "Coding Buds — Former Web Developer & Python Club Tutor",
+    organization: "Student Mentorship Organization (Past Role)",
+    impact:
+      "Built web platform features and mentored students in Python fundamentals.",
+  },
+  {
+    year: "Ongoing",
+    title: "MATHCOUNTS",
+    organization: "Competition Mathematics",
+    impact: "Competition mathematics study and problem-solving training.",
+  },
+  {
+    year: "Ongoing",
+    title: "Taekwondo Brown Belt",
+    organization: "Vanguard Martial Arts",
+    impact: "4x/week training — discipline, focus, and consistency.",
+  },
+];
+
+export const EXPERIENCE: ExperienceItem[] = [
+  {
+    role: "Chief Technology Officer (CTO)",
+    organization: "America 4 Africa (A4A)",
+    period: "Present",
+    summary:
+      "Leading technical architecture and digital platform infrastructure for regional aid campaigns.",
+    highlights: [
+      "Architected donation routing reliability and campaign web infrastructure.",
+      "Aligned platform performance with donor outreach and transparency goals.",
     ],
   },
   {
-    label: "AI, Vision & Hardware",
-    items: ["PyTorch", "Gemini API", "OpenCV", "ESP32-S3", "1602 I2C", "MicroPython", "CAD / 3D Printing"],
+    role: "Co-Executive & Student Central Technician Operator",
+    organization: "Water the Willow (501(c)(3))",
+    period: "Present",
+    summary:
+      "Building active volunteer operations tooling and managing technical logistics (Status: Active / In Development).",
+    highlights: [
+      "Developing waterthewillow.org shift registration and verified service-hour tracking.",
+      "Coordinating live technical operations for youth-led non-profit drives.",
+    ],
+  },
+  {
+    role: "Former Web Developer & Python Club Tutor",
+    organization: "Coding Buds",
+    period: "2025–2026",
+    summary:
+      "Built web platform features and mentored students in Python fundamentals (past role).",
+    highlights: [
+      "Delivered responsive mentorship layouts and tutorial tracks.",
+      "Guided peer learners through foundational Python programming exercises.",
+    ],
   },
 ];
 
 export const RECOGNITION: RecognitionItem[] = [
   {
-    title: "3rd Place Winner (Junior Division: Physics & Astronomy)",
+    title: "CISD Board of Trustees Academic Achievement Recognition",
+    organization: "Coppell ISD Board of Trustees",
+    year: "May 2026",
+    note: "Formally called up and honored by the Coppell ISD Board of Trustees for placing 3rd in the District.",
+  },
+  {
+    title: "3rd Place (Junior Division: Physics & Astronomy)",
     organization: "Dallas Regional Science & Engineering Fair (DRSEF)",
-    year: "April 2026",
-    note: "Engineered a vacuum-formed parabolic solar reflector and presented measured thermal efficiency data to industry judges.",
+    year: "2026",
+    note: "Vacuum-formed parabolic solar reflector with measured thermal efficiency data.",
   },
   {
-    title: "Competitive Mathematics Competitor",
-    organization: "MATHCOUNTS, AMC 10, & UIL Academic Team",
-    year: "September 2025 – Present",
-    note: "Active competitor training in algorithmic problem solving, number theory, and mathematical proofs.",
+    title: "National Junior Honor Society (NJHS)",
+    organization: "Community Service & Leadership",
+    year: "2026",
+    note: "250+ verified hours of community service.",
   },
   {
-    title: "Webmaster & Hardware Engineering Competitor",
-    organization: "Texas Technology Student Association (TSA)",
-    year: "2025–2026",
-    note: "Built competition web systems and the StarkCore ESP32-S3 / 1602 I2C hardware model under judging rubrics.",
+    title: "Texas TSA Competitor",
+    organization: "Technology Student Association",
+    year: "Present",
+    note: "Computer Science, Web Design, and Architectural Design (StarkCore ESP32-S3 model).",
   },
   {
-    title: "250+ Verified Community Service Hours",
-    organization: "Community & Non-Profit Leadership",
-    year: "2024–2026",
-    note: "Sustained technical and on-the-ground volunteer leadership supporting student and civic non-profits.",
+    title: "MATHCOUNTS",
+    organization: "Competition Mathematics",
+    year: "Ongoing",
+    note: "Competition mathematics study and problem-solving training.",
   },
   {
     title: "Taekwondo Brown Belt",
-    organization: "Martial Arts Discipline",
+    organization: "Vanguard Martial Arts",
     year: "Ongoing",
-    note: "Long-term training bringing structured focus, discipline, and iterative improvement to engineering work.",
+    note: "4x/week training — discipline, focus, and consistency.",
   },
 ];
