@@ -198,9 +198,8 @@ export function HeroXRay() {
   return (
     <section
       id="top"
-      data-cad-section="01 // HERO_CHASSIS"
       aria-label="Pavan Sankiliraj"
-      className="relative flex min-h-[calc(100svh-6rem)] w-full items-center justify-center px-4 py-6 sm:px-8 sm:py-10"
+      className="relative flex min-h-[calc(100svh-5rem)] w-full items-center justify-center px-4 py-6 sm:px-8 sm:py-10"
     >
       <div
         ref={stageRef}

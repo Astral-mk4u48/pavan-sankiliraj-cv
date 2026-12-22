@@ -19,11 +19,12 @@ const STATUS_DOT_CLASS: Record<ProjectStatus, string> = {
   "IN DEV": "bg-ink",
   HARDWARE: "bg-ink-secondary",
   REPO: "bg-hairline border border-ink-secondary",
+  ARCHIVED: "bg-transparent border border-ink-secondary/60",
 };
 
 interface BuildsWorkbenchProps {
   builds: BuildDossierItem[];
-  syncMode: "live-isr" | "seed-fallback";
+  isLiveSync: boolean;
   syncedAt: string;
   onOpenSpecs: (build: BuildDossierItem) => void;
   onLaunchDrive: () => void;
@@ -31,7 +32,7 @@ interface BuildsWorkbenchProps {
 
 export function BuildsWorkbench({
   builds,
-  syncMode,
+  isLiveSync,
   syncedAt,
   onOpenSpecs,
   onLaunchDrive,
@@ -53,13 +54,8 @@ export function BuildsWorkbench({
     : -1;
 
   return (
-    <section
-      id="builds"
-      data-cad-section="03 // BUILDS_WORKBENCH"
-      className="border-t border-hairline py-20 sm:py-28"
-    >
+    <section id="builds" className="border-t border-hairline py-20 sm:py-28">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
-        {/* Workbench header & filters */}
         <div className="flex flex-col gap-4 border-b border-hairline pb-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h2 className="font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
@@ -73,15 +69,20 @@ export function BuildsWorkbench({
 
           <div className="flex flex-wrap items-center gap-2">
             <span
-              title={`Last synced: ${syncedAt} (${syncMode === "live-isr" ? "GitHub GraphQL ISR" : "Verified seed catalog"})`}
-              className="inline-flex min-h-[34px] items-center whitespace-nowrap border border-hairline bg-surface px-2.5 font-mono text-[11px] text-ink-secondary"
+              title={`Last synced: ${syncedAt}`}
+              className="inline-flex min-h-[34px] items-center gap-2 whitespace-nowrap border border-hairline bg-surface px-2.5 font-mono text-[11px] text-ink-secondary"
             >
-              GITHUB SYNC // WEEKLY ISR
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 ${
+                  isLiveSync ? "bg-accent" : "bg-ink-secondary"
+                }`}
+              />
+              {isLiveSync ? "GITHUB SYNC // LIVE" : "GITHUB SYNC // SEED"}
             </span>
           </div>
         </div>
 
-        {/* Domain filter tabs */}
         <div
           role="group"
           aria-label="Filter builds by domain"
@@ -107,9 +108,7 @@ export function BuildsWorkbench({
           })}
         </div>
 
-        {/* Split Master-Detail Workbench (5 / 7) */}
         <div className="mt-6 grid gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
-          {/* Left clickable/hoverable numbered index — 5 cols */}
           <ol className="divide-y divide-hairline border border-hairline bg-surface lg:col-span-5">
             {filtered.map((item, idx) => {
               const isSelected = activeBuild?.slug === item.slug;
@@ -147,7 +146,13 @@ export function BuildsWorkbench({
                       </div>
                     </div>
 
-                    <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[10px] text-ink-secondary">
+                    <span
+                      className={`inline-flex shrink-0 items-center gap-1.5 font-mono text-[10px] ${
+                        item.status === "ARCHIVED"
+                          ? "text-ink-secondary/70"
+                          : "text-ink-secondary"
+                      }`}
+                    >
                       <span
                         aria-hidden="true"
                         className={`h-2 w-2 ${STATUS_DOT_CLASS[item.status]}`}
@@ -160,7 +165,6 @@ export function BuildsWorkbench({
             })}
           </ol>
 
-          {/* Right live spec dossier — 7 cols */}
           <div className="lg:col-span-7 lg:sticky lg:top-20">
             <AnimatePresence mode="wait">
               {activeBuild ? (
@@ -172,7 +176,6 @@ export function BuildsWorkbench({
                   transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                   className="border border-ink bg-surface"
                 >
-                  {/* Crisp schematic header strip */}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-elevated px-6 py-3 font-mono text-[11px]">
                     <div className="flex items-center gap-3 text-ink-secondary">
                       <span className="text-accent">
@@ -181,7 +184,13 @@ export function BuildsWorkbench({
                       <span>·</span>
                       <span>{activeBuild.domain}</span>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 text-ink">
+                    <span
+                      className={`inline-flex items-center gap-1.5 ${
+                        activeBuild.status === "ARCHIVED"
+                          ? "text-ink-secondary"
+                          : "text-ink"
+                      }`}
+                    >
                       <span
                         aria-hidden="true"
                         className={`h-2 w-2 ${STATUS_DOT_CLASS[activeBuild.status]}`}
@@ -190,7 +199,6 @@ export function BuildsWorkbench({
                     </span>
                   </div>
 
-                  {/* Schematic title block */}
                   <div className="border-b border-hairline p-6 sm:p-8">
                     <div className="flex flex-wrap items-baseline justify-between gap-3">
                       <h3 className="font-display text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
@@ -205,7 +213,6 @@ export function BuildsWorkbench({
                     </p>
                   </div>
 
-                  {/* Problem / Architecture / Outcome */}
                   <dl className="divide-y divide-hairline border-b border-hairline sm:grid sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                     <div className="p-5">
                       <dt className="font-mono text-[11px] text-ink-secondary">
@@ -233,7 +240,6 @@ export function BuildsWorkbench({
                     </div>
                   </dl>
 
-                  {/* Spec rows & stack */}
                   <div className="p-6 sm:p-8">
                     <dl className="grid border-l border-t border-hairline sm:grid-cols-2">
                       {activeBuild.specs.map((spec) => (

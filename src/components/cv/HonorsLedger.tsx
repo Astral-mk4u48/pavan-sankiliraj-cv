@@ -4,7 +4,6 @@ export function HonorsLedger() {
   return (
     <section
       id="honors"
-      data-cad-section="05 // HONORS_LEDGER"
       className="border-t border-hairline py-20 sm:py-28"
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8">

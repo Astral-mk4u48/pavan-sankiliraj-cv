@@ -82,6 +82,12 @@ export function ProjectSpecModal({
                 <p className="mt-2 text-sm leading-relaxed text-ink">
                   {project.summary}
                 </p>
+                {project.readmeSummary &&
+                project.readmeSummary !== project.summary ? (
+                  <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
+                    {project.readmeSummary}
+                  </p>
+                ) : null}
               </div>
 
               <div className="grid gap-4 border-l-2 border-accent pl-4">

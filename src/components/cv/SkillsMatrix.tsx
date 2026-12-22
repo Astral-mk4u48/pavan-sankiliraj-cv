@@ -4,7 +4,6 @@ export function SkillsMatrix() {
   return (
     <section
       id="skills"
-      data-cad-section="04 // SKILLS_MATRIX"
       className="border-t border-hairline py-20 sm:py-24"
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
