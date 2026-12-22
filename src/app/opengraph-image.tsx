@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { SITE_CONFIG } from "@/data/portfolio";
 
-export const alt = `${SITE_CONFIG.name} — Full-Stack Developer & Systems Builder`;
+export const alt = `${SITE_CONFIG.name} — Hardware-Software Builder & Systems Engineer`;
 export const size = {
   width: 1200,
   height: 630,
@@ -27,9 +27,9 @@ export default async function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#F8F9FA",
+          backgroundColor: "#E6E5E0",
           padding: "72px 80px",
-          borderTop: "10px solid #0F4C81",
+          borderTop: "10px solid #D92338",
         }}
       >
         <div
@@ -39,7 +39,7 @@ export default async function OpenGraphImage() {
             alignItems: "center",
             fontFamily: "JetBrains Mono",
             fontSize: 22,
-            color: "#6B7280",
+            color: "#52545C",
           }}
         >
           <span>pavan-sankiliraj.cv</span>
@@ -50,22 +50,22 @@ export default async function OpenGraphImage() {
           <div
             style={{
               fontFamily: "Urbanist",
-              fontSize: 88,
+              fontSize: 92,
               fontWeight: 700,
-              letterSpacing: "-0.03em",
-              lineHeight: 1.05,
-              color: "#111827",
+              letterSpacing: "-0.04em",
+              lineHeight: 1.0,
+              color: "#111214",
             }}
           >
-            {SITE_CONFIG.name}
+            {SITE_CONFIG.name.toUpperCase()}
           </div>
           <div
             style={{
               fontFamily: "Urbanist",
-              fontSize: 30,
+              fontSize: 28,
               fontWeight: 400,
               lineHeight: 1.4,
-              color: "#4B5563",
+              color: "#52545C",
               maxWidth: 920,
             }}
           >
@@ -78,15 +78,15 @@ export default async function OpenGraphImage() {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            borderTop: "2px solid #E5E7EB",
+            borderTop: "2px solid #CFCBC2",
             paddingTop: 28,
             fontFamily: "JetBrains Mono",
             fontSize: 20,
-            color: "#0F4C81",
+            color: "#D92338",
           }}
         >
           <span>{SITE_CONFIG.email}</span>
-          <span style={{ color: "#6B7280" }}>{SITE_CONFIG.handle}</span>
+          <span style={{ color: "#52545C" }}>{SITE_CONFIG.handle}</span>
         </div>
       </div>
     ),

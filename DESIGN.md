@@ -1,66 +1,62 @@
-# Design System — Daylight Architectural Studio
+# Design System — Industrial Editorial Studio
 
-Section 1 (Editorial CV) and the `ProjectModal` overlay use the cool-slate daylight palette below. Section 2 (the lazy-loaded 3D Interactive World and its side-docked HUD drawer) uses a scoped **Dark Twilight Diorama** override documented at the end of this file.
+Editorial CV (`/`) uses an industrial hardware-inspired dual-mode design system drawn from Teenage Engineering hardware precision, high-impact hero hierarchy, and restrained spring motion. The 3D Interactive World lives in isolation at `/drive` (`src/app/drive/page.tsx` -> `src/components/world/WorldCanvas.tsx`) so `/` ships zero Three.js/Rapier WebGL bundle weight.
 
-All CSS custom properties live in `src/app/globals.css` and are mapped into Tailwind v4 via `@theme inline`.
+All color, surface, border, PCB reveal, and CAD overlay custom properties live in `src/styles/theme.css` and are mapped into Tailwind v4 in `src/app/globals.css`. Components must reference semantic tokens rather than raw hex values.
 
-## 1. Color Tokens (Section 1: Editorial CV & Daylight Modal)
+## 1. Dual-Mode Palette Tokens (`src/styles/theme.css`)
 
-| CSS Token | Hex / Value | Role | Strict Usage Rule |
+Default mode is **Designer Gray** (Light Industrial). Users can switch live between Designer Gray and **Nocturnal Obsidian** via the top utility bar hardware switch or the docked `astral-sh` terminal (`theme light` / `theme dark`).
+
+| CSS Token | Designer Gray (Default) | Nocturnal Obsidian (Dark) | Role |
 | --- | --- | --- | --- |
-| `--bg-page` | `#F8F9FA` | Page canvas | Matte off-white background for Section 1 CV. |
-| `--bg-surface` | `#FFFFFF` | Solid surface | Modals, sticky bars, and tactile interactive blocks. No glassmorphism. |
-| `--bg-world` | `#F4F5F7` | Loading fallback | Neutral matte canvas before the 3D chunk mounts. |
-| `--ink-primary` | `#111827` | Primary ink | Headings, primary body copy, active navigation items. |
-| `--ink-secondary` | `#4B5563` | Secondary ink | Descriptions, muted metadata, quiet secondary links. |
-| `--ink-muted` | `#6B7280` | Tertiary ink | Years, keyboard hints, subtle captions. |
-| `--border-subtle` | `#E5E7EB` | Hairline rules | 1px horizontal rules separating ledger rows and sections. |
-| `--accent` | `#0F4C81` | Primary accent | Deep architectural blue. Primary CTA, focus rings, active links. |
-| `--accent-hover` | `#0B3A63` | Hover state | Darker blue for primary button hover/pressed states. |
-| `--shadow-tint` | `rgba(15,23,42,0.06)` | Soft shadows | Layered, low-opacity slate-tinted shadows on colored or elevated elements. |
+| `--bg-canvas` | `#E6E5E0` | `#0C0D10` | Primary matte architectural canvas |
+| `--bg-surface` | `#EFECE6` | `#14161B` | Drafting cards, spec sheets, docked terminal bar |
+| `--bg-elevated` | `#F5F3EE` | `#1B1E25` | Active states, modals, input wells |
+| `--ink-primary` | `#111214` | `#F2F1EC` | Headings, hero wordmark, primary body copy |
+| `--ink-secondary` | `#52545C` | `#8E929C` | Secondary descriptions, metadata, quiet nav links |
+| `--ink-muted` | `#52545C` | `#8E929C` | Technical specs and tertiary captions |
+| `--border-hairline` | `#CFCBC2` | `#242730` | 1px structural rules and hardware bezels |
+| `--accent` | `#D92338` | `#E11D48` | Signal crimson (Von Restorff focus only) |
+| `--accent-hover` | `#B81B2D` | `#BE123C` | Primary CTA hover/pressed state |
+| `--accent-ink` | `#FFFFFF` | `#FFFFFF` | Text on signal crimson surfaces |
+| `--pcb-substrate` | `#181A1F` | `#090A0D` | Recessed internal PCB cavity inside hero X-ray |
+| `--pcb-copper` | `#C87D4B` | `#D68A56` | Copper trace routing and pads |
+| `--pcb-crimson` | `#D92338` | `#E11D48` | Active signal traces and RF highlights |
+| `--pcb-silkscreen` | `#DCDAD3` | `#E6E5E0` | Component silkscreen labels |
+| `--cad-grid` | `rgba(217, 35, 56, 0.22)` | `rgba(225, 29, 72, 0.28)` | Blueprint structural grid lines |
+| `--cad-line` | `rgba(217, 35, 56, 0.55)` | `rgba(225, 29, 72, 0.65)` | Component bounding callout lines |
+| `--shadow-tint` | `rgba(17, 18, 20, 0.08)` | `rgba(0, 0, 0, 0.42)` | Subtle depth shadows |
 
-## 2. Typography & Hierarchy
+## 2. Von Restorff Accent Rule
 
-- **Display & Body:** `Urbanist` (weights `400`, `500`, `600`, `700`) via `next/font/google` in the DOM and self-hosted WOFF files in `public/fonts/` for drei `<Text>` and Open Graph rendering. Tight heading tracking: `-0.03em` on `h1`, `-0.02em` on `h2`.
-- **Technical Metadata:** `JetBrains Mono` (weights `400`, `500`) strictly for years, stack tags, coordinates, and keycap hints (`W` `A` `S` `D`).
-- **Hierarchy by Weight & Scale:** Rely on weight, contrast, and one clear scale jump on the hero name (`clamp(2.75rem, 6.5vw, 4.5rem)`) instead of five competing font sizes on one row.
-- **Measure:** Constrain body paragraphs to `max-w-[62ch]` and hang quotation marks outside the margin where quotes appear.
+Signal crimson (`--accent`) is reserved strictly for:
+1. Primary `/drive` CTA (`Launch /drive`).
+2. Active terminal prompt cursor and hardware status LED.
+3. 5-node boot preloader rack LEDs.
+4. Active build index indicator bar and CAD blueprint overlay lines.
 
-## 3. Strict 15-Point Anti-Slop Ban List (Section 1 & Daylight UI)
+## 3. Typography & Hierarchy
 
-Zero instances of the following patterns are allowed anywhere in Section 1 (`src/app/`, `src/components/cv/`, and `ProjectModal.tsx`):
+- **Display:** `Syne` (`700`, `800`) via `next/font/google` (`--font-syne`) — massive 3x+ scale jump on `PAVAN SANKILIRAJ` in the hero and section headings.
+- **Body:** `Plus Jakarta Sans` (`400`, `500`, `600`, `700`) via `next/font/google` (`--font-jakarta`) — clean architectural readability, `max-w-[62ch]` prose measure.
+- **Technical / Terminal:** `JetBrains Mono` (`400`, `500`, `600`) via `next/font/google` (`--font-jetbrains`) — strictly inside `astral-sh`, hardware spec sheets, status tags (`[LIVE]`, `[HW]`, `[BUILD]`, `[ARCHIVED]`), and CAD blueprint callouts. Never used as decorative eyebrow labels above headings.
 
-1. **No Indigo/Violet/Purple Gradients:** Never use `bg-indigo-*`, `bg-purple-*`, or multi-hue gradients.
-2. **No Gradient Text:** Never apply gradient text to a heading or highlighted word.
-3. **No Default Starter Fonts:** Never use `Inter`, `Geist`, `Space Grotesk`, `Roboto`, or bare `system-ui` as the primary typeface.
-4. **No Stock SaaS Hero:** Never build a centered hero with two equal-sized buttons over three feature cards.
-5. **No Fake Stats Strip:** Never add a big-number stats bar under the hero.
-6. **No Identical Card Grids:** Never use a 3-column grid of identical rounded cards with identical drop shadows for projects; use an editorial horizontal-rule ledger instead.
-7. **No Tinted Icon Squares:** Never place `lucide-react` icons inside colored rounded squares on every row or card, and never use sparkle icons.
-8. **No Emoji UI Icons:** Never use emojis in headings, buttons, navigation, or status indicators.
-9. **No ALL-CAPS Eyebrow Labels:** Never place tracked uppercase eyebrow tags above every section heading.
-10. **No Decorative Template Chrome:** Never use `01/02/03` on non-sequences, middle-dot meta strings, or unnecessary arrows appended to every button.
-11. **No Glassmorphism / Blurred Blobs:** Use crisp solid surfaces and 1px rules; no frosted glass cards or ambient background blobs.
-12. **No Near-Black + Neon Glow:** Do not default to dark mode with neon green/red/cyan glows in Section 1 (scoped override applies exclusively to the Section 2 3D diorama below).
-13. **No Cream + Serif + Terracotta Default:** Stay strictly within the cool-slate + deep blue palette for Section 1.
-14. **No SaaS Buzzword Copy:** Never use words like "supercharge," "unlock," "seamless," "empower," "revolutionize," or "all-in-one."
-15. **No Scroll-Reveal Fade-Up Spam:** Never fade-up every section on scroll or add hover-lift to every card. Tie motion strictly to direct user actions.
+## 4. Strict Anti-AI-Slop Rules
 
-## 4. Micro-Polish & Accessibility
+Zero instances of the following patterns are permitted across `src/styles/theme.css`, `src/app/`, and `src/components/cv/`:
+1. No purple, indigo, violet, or multi-hue gradients anywhere.
+2. No gradient text or single colored words inside headlines.
+3. No `Inter`, `Roboto`, `Geist`, or `Space Grotesk`.
+4. No Lucide sparkle icons, no emojis in UI/headings/buttons, and no tinted icon squares on cards.
+5. No uppercase tracked eyebrow labels above headings, no fake stats strips, and no generic 3-column icon card grids.
+6. No frosted-glass blur blobs (`backdrop-blur`) or SaaS buzzword copy ("seamless", "supercharge", "unlock", "revolutionize").
+7. No uniform fade-up reveals on every section or hover-lift on every card. Respect `prefers-reduced-motion` and keep `390px` mobile viewports overflow-free.
 
-- Use `100svh` (not `100vh`) for full-viewport views so mobile address bars do not cause layout jumps.
-- Apply `whitespace-nowrap` to button labels so they never wrap onto two lines. Keep every interactive button and link at least `40px x 40px` (`44px+` for primary actions).
-- Write button copy as verb + object (for example, `Email me`, `Drive my portfolio`, `Exit to CV`).
-- Never remove keyboard focus rings. Keep visible `2px solid #0F4C81` focus outlines with `2px` offset (or `#00DD72` inside the dark 3D HUD drawer for contrast).
-- Honor `prefers-reduced-motion` across Framer Motion (`<MotionConfig reducedMotion="user">`) and 3D animations.
-- Maintain zero horizontal overflow at `390px` mobile width.
-- Cover default, loading, empty, and error/WebGL2-fallback states across interactive views.
+## 5. Key Interaction Systems
 
-## 5. Scoped Section 2 Override — Dark Twilight 3D Diorama
-
-By explicit design choice, only the lazy-loaded 3D world (`src/components/world/`, excluding `ProjectModal.tsx` which remains crisp daylight `#FFFFFF` / `#111827` / `#0F4C81`) and its dark side-docked HUD drawer switch to a twilight obsidian studio aesthetic inspired by and adapted from `brunosimon/folio-2025` (see `CREDITS.md`).
-
-- **Studio Ground & Atmosphere:** Obsidian matte floor (`#141720`), background and horizon fog (`#11131A`), coordinate grid (`#202536` minor cells, `#2D344B` major sections).
-- **Lighting:** Cool twilight directional key light (`#B7C4FF`, intensity `1.8`, `2048x2048` soft moving shadow frustum), cool hemisphere fill (`#4C5A8A` sky / `#151822` ground), warm amber lanterns and headlights (`#FFB347` / `#FFF3D1`).
-- **Hardware Identity Accents:** Matte black chassis and rack frames (`#14161B`), crimson red trim and structural highlights (`#DC2626`), and restrained terminal-green status/waypoint indicators (`#00DD72`).
-- **HUD Drawer:** Solid dark obsidian surface (`#12141B`) with `1px` crisp borders (`#2A2F42`, crimson/`#00DD72` active accents), zero frosted glass blur blobs, and a subtle attribution footer pointing to `CREDITS.md` / `brunosimon/folio-2025`.
+- **5-Node Boot Sequence:** Fast ~0.9s industrial boot bar with 5 sequential LEDs (`PWR`, `MEM`, `BUS`, `NET`, `RDY`). Skipped automatically via `sessionStorage` (`astral-boot-seen`) on repeat/back navigation and under `prefers-reduced-motion: reduce`.
+- **Liquid-Cursor Hardware X-Ray Hero:** Spring-physics SVG metaball mask driven directly by DOM refs in `requestAnimationFrame` peels back the matte typography surface to expose a detailed ESP32-S3 / copper / crimson PCB cavity underneath.
+- **Docked Bottom Terminal (`astral-sh`):** Collapsed 40px status bar pinned at the bottom of `/`, expanding with spring physics to ~320px. Supports `help`, `whoami`, `projects` / `ls`, `open <project>`, `github`, `drive`, `theme light|dark`, `cad` / `xray`, `status` / `neofetch`, `contact`, and `clear`, plus Up/Down history, `Tab` autocomplete, quick-command chips, `/` open shortcut, and `Esc` collapse.
+- **Engineering CAD Overlay (`cad` / `xray`):** Non-blocking structural grid, live viewport coordinates, and 1px section bounding callouts across the entire CV.
+- **Route Isolation:** `/` is exclusively the lightweight Editorial CV. `/drive` mounts the dynamic Three.js/Rapier studio (`WorldCanvas`) and routes back to `/` on exit.

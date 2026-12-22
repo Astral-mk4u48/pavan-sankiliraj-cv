@@ -1,0 +1,103 @@
+:root,
+[data-theme="light"] {
+  --bg-canvas: #E6E5E0;
+  --bg-surface: #EFECE6;
+  --bg-elevated: #F5F3EE;
+  --ink-primary: #111214;
+  --ink-secondary: #52545C;
+  --ink-muted: #52545C;
+  --border-hairline: #CFCBC2;
+  --accent: #D92338;
+  --accent-hover: #B81B2D;
+  --accent-ink: #FFFFFF;
+  --pcb-substrate: #181A1F;
+  --pcb-copper: #C87D4B;
+  --pcb-crimson: #D92338;
+  --pcb-silkscreen: #DCDAD3;
+  --cad-grid: rgba(217, 35, 56, 0.22);
+  --cad-line: rgba(217, 35, 56, 0.55);
+  --shadow-tint: rgba(17, 18, 20, 0.08);
+  --bg-page: var(--bg-canvas);
+  --bg-world: #0C0D10;
+  --border-subtle: var(--border-hairline);
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #0C0D10;
+  --bg-surface: #14161B;
+  --bg-elevated: #1B1E25;
+  --ink-primary: #F2F1EC;
+  --ink-secondary: #8E929C;
+  --ink-muted: #8E929C;
+  --border-hairline: #242730;
+  --accent: #E11D48;
+  --accent-hover: #BE123C;
+  --accent-ink: #FFFFFF;
+  --pcb-substrate: #090A0D;
+  --pcb-copper: #D68A56;
+  --pcb-crimson: #E11D48;
+  --pcb-silkscreen: #E6E5E0;
+  --cad-grid: rgba(225, 29, 72, 0.28);
+  --cad-line: rgba(225, 29, 72, 0.65);
+  --shadow-tint: rgba(0, 0, 0, 0.42);
+  --bg-page: var(--bg-canvas);
+  --bg-world: #0C0D10;
+  --border-subtle: var(--border-hairline);
+}
+
+[data-boot-seen="1"] .astral-boot-overlay {
+  display: none !important;
+}
+
+[data-cad="on"] [data-cad-label] {
+  position: relative;
+  outline: 1px dashed var(--cad-line);
+  outline-offset: -1px;
+}
+
+[data-cad="on"] [data-cad-label]::before {
+  content: attr(data-cad-label);
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 25;
+  pointer-events: none;
+  padding: 2px 6px;
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 10px;
+  line-height: 1.2;
+  color: var(--accent-ink);
+  background-color: var(--accent);
+}
+
+.astral-cad-grid {
+  background-image:
+    linear-gradient(to right, var(--cad-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--cad-grid) 1px, transparent 1px),
+    linear-gradient(to right, var(--cad-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--cad-line) 1px, transparent 1px);
+  background-size:
+    24px 24px,
+    24px 24px,
+    120px 120px,
+    120px 120px;
+}
+
+@keyframes astral-blink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+.astral-cursor-blink {
+  animation: astral-blink 1.05s step-end infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .astral-cursor-blink {
+    animation: none;
+  }
+}
