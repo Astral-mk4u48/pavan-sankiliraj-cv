@@ -1,5 +1,6 @@
 import { Game } from '../../Game.js'
 import { BowlingArea } from './BowlingArea.js'
+import { CareerArea } from './CareerArea.js'
 import { LabArea } from './LabArea.js'
 import { LandingArea } from './LandingArea.js'
 import { ProjectsArea } from './ProjectsArea.js'
@@ -11,9 +12,10 @@ export class Areas
     {
         this.game = Game.getInstance()
 
-        // Keep only Pavan's active portfolio zones; hide Bruno-specific leftover areas.
+        // Keep only Pavan's active portfolio zones; hide leftover areas.
         const list = [
             [ 'bowling', BowlingArea ],
+            [ 'career', CareerArea ],
             [ 'lab', LabArea ],
             [ 'landing', LandingArea ],
             [ 'projects', ProjectsArea ],
