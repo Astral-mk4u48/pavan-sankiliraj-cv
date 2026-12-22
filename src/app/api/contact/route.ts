@@ -1,11 +1,20 @@
 import { NextResponse } from "next/server";
 
 const RECIPIENT_EMAIL = "me@pavan-sankiliraj.cv";
+const SENDER_EMAIL = "Portfolio Contact <contact@pavan-sankiliraj.cv>";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
-const RATE_MAX_REQUESTS = 5;
+const RATE_MAX_REQUESTS = 10;
 
 const ipHits = new Map<string, number[]>();
+
+function getClientIp(request: Request): string {
+  return (
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip")?.trim() ||
+    "unknown"
+  );
+}
 
 function isRateLimited(ip: string): boolean {
   const now = Date.now();
@@ -27,16 +36,6 @@ function buildMailtoFallback(name: string, email: string, message: string): stri
 }
 
 export async function POST(request: Request) {
-  const forwarded = request.headers.get("x-forwarded-for") ?? "";
-  const ip = forwarded.split(",")[0]?.trim() || "local";
-
-  if (isRateLimited(ip)) {
-    return NextResponse.json(
-      { ok: false, error: "Too many messages. Please wait a few minutes." },
-      { status: 429 },
-    );
-  }
-
   let body: unknown;
   try {
     body = await request.json();
@@ -97,6 +96,14 @@ export async function POST(request: Request) {
     });
   }
 
+  const ip = getClientIp(request);
+  if (isRateLimited(ip)) {
+    return NextResponse.json(
+      { ok: false, error: "Too many messages. Please wait a few minutes." },
+      { status: 429 },
+    );
+  }
+
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -105,7 +112,7 @@ export async function POST(request: Request) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: process.env.CONTACT_FROM_EMAIL || "Portfolio <onboarding@resend.dev>",
+        from: SENDER_EMAIL,
         to: [RECIPIENT_EMAIL],
         reply_to: email,
         subject: `Portfolio message from ${name}`,
@@ -114,6 +121,12 @@ export async function POST(request: Request) {
     });
 
     if (!res.ok) {
+      const errorBody = await res.text();
+      console.error("[api/contact] Resend API error:", {
+        status: res.status,
+        statusText: res.statusText,
+        body: errorBody,
+      });
       return NextResponse.json({
         ok: true,
         mode: "mailto",
@@ -127,7 +140,8 @@ export async function POST(request: Request) {
       mode: "resend",
       message: "Message sent to Pavan!",
     });
-  } catch {
+  } catch (err) {
+    console.error("[api/contact] Resend fetch failed:", err);
     return NextResponse.json({
       ok: true,
       mode: "mailto",
