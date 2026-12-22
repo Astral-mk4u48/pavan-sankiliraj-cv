@@ -96,28 +96,25 @@ export class RoboticsOverlookArea extends Area
 
     cleanPitAndClutter()
     {
-        // Permanently remove sunken altar props/pit walls/rocks narrowing the south approach
-        const tokens = [ 'skull', 'counter', 'cube173', 'cube.173', 'physicalfixed', 'altar' ]
+        // Permanently remove EVERY legacy altar object (including `physicalFixed.005`,
+        // whose name becomes `.005` after Objects.getFromModel strips type tokens).
         for(const obj of this.objects.items)
         {
             const visual = obj.visual?.object3D
             const lower = (visual?.name || '').toLowerCase()
             if(lower.includes('zone'))
                 continue
-            if(lower === '' || tokens.some((tok) => lower.includes(tok)))
+            if(visual)
             {
-                if(visual)
-                {
-                    const idx = this.objects.hideable?.indexOf(visual) ?? -1
-                    if(idx !== -1) this.objects.hideable.splice(idx, 1)
-                    visual.visible = false
-                    visual.traverse((n) => { n.visible = false })
-                    visual.removeFromParent()
-                }
-                const body = obj.physical?.body
-                if(body && typeof body.setEnabled === 'function')
-                    body.setEnabled(false)
+                const idx = this.objects.hideable?.indexOf(visual) ?? -1
+                if(idx !== -1) this.objects.hideable.splice(idx, 1)
+                visual.visible = false
+                visual.traverse((n) => { n.visible = false })
+                visual.removeFromParent()
             }
+            const body = obj.physical?.body
+            if(body && typeof body.setEnabled === 'function')
+                body.setEnabled(false)
         }
         for(const key of [ 'skullEyes5', 'counter' ])
         {
@@ -132,13 +129,55 @@ export class RoboticsOverlookArea extends Area
         }
     }
 
+    buildBeveledPlatformGeometry(innerR = 5.4, outerR = 8.6, topY = 0.16, baseY = -0.35, segments = 32)
+    {
+        const pos = []
+        const idx = []
+
+        // Center vertex (0)
+        pos.push(0, topY, 0)
+
+        // Inner top ring (1 .. segments)
+        for(let i = 0; i < segments; i++)
+        {
+            const a = (i / segments) * Math.PI * 2
+            pos.push(Math.cos(a) * innerR, topY, Math.sin(a) * innerR)
+        }
+
+        // Outer beveled skirt ring (segments+1 .. 2*segments)
+        for(let i = 0; i < segments; i++)
+        {
+            const a = (i / segments) * Math.PI * 2
+            pos.push(Math.cos(a) * outerR, baseY, Math.sin(a) * outerR)
+        }
+
+        // Flat top fan (+Y normal) and smooth 360° ramp skirt
+        for(let i = 0; i < segments; i++)
+        {
+            const next = (i + 1) % segments
+            const i1 = 1 + i
+            const i2 = 1 + next
+            const o1 = 1 + segments + i
+            const o2 = 1 + segments + next
+
+            idx.push(0, i2, i1)
+            idx.push(i1, i2, o1)
+            idx.push(i2, o2, o1)
+        }
+
+        const positions = new Float32Array(pos)
+        const indices = new Uint32Array(idx)
+        return { positions, indices }
+    }
+
     setFlushPlatformAndRing()
     {
         this.group = new THREE.Group()
         this.group.name = 'roboticsOverlookGroup'
         this.game.scene.add(this.group)
 
-        // Cap the sunken pit with a flush, level, drivable Obsidian/Slate platform + matching Rapier flat collider
+        // Raised flat-top + 360° smooth sloped outer bevel skirt so the rover drives
+        // smoothly on and off from any direction above the old sunken pit terrain.
         const platformGroup = new THREE.Group()
         const capMat = new MeshDefaultMaterial({
             colorNode: color('#222838'),
@@ -148,8 +187,13 @@ export class RoboticsOverlookArea extends Area
             hasFog: true,
             hasWater: false,
         })
-        const capMesh = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.9, 0.24, 36), capMat)
-        capMesh.position.y = -0.04 // Top surface sits strictly flush at y = +0.08
+        const { positions: capPos, indices: capIdx } = this.buildBeveledPlatformGeometry(5.4, 8.6, 0.16, -0.35, 32)
+        const capGeo = new THREE.BufferGeometry()
+        capGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(capPos), 3))
+        capGeo.setIndex(new THREE.BufferAttribute(new Uint32Array(capIdx), 1))
+        capGeo.computeVertexNormals()
+
+        const capMesh = new THREE.Mesh(capGeo, capMat)
         capMesh.receiveShadow = true
         capMesh.castShadow = true
         platformGroup.add(capMesh)
@@ -159,30 +203,30 @@ export class RoboticsOverlookArea extends Area
                 primaryColor: '#252C3E',
                 accentColor: '#22D3EE',
                 targetWidth: 8.4,
-                targetHeight: 0.14,
+                targetHeight: 0.12,
                 targetDepth: 8.4,
             })
             : null
         if(trimDeck)
         {
-            trimDeck.position.y = -0.06
+            trimDeck.position.y = 0.05
             platformGroup.add(trimDeck)
         }
 
-        // Fixed flat collider spanning the entire pit so the rover drives smoothly on/off from any 360° angle
+        // Fixed trimesh collider matching the exact beveled deck & 360° ramp skirt
         this.game.objects.add(
             { model: platformGroup, updateMaterials: false, castShadow: true, receiveShadow: true },
             {
                 type: 'fixed',
                 position: { x: RING_CENTER.x, y: 0, z: RING_CENTER.z },
-                friction: 0.5,
+                friction: 0.55,
                 colliders: [
-                    { shape: 'cuboid', parameters: [ 5.8, 0.25, 5.8 ], position: { x: 0, y: -0.17, z: 0 }, category: 'floor' },
+                    { shape: 'trimesh', parameters: [ capPos, capIdx ], category: 'floor', friction: 0.55 },
                 ],
             }
         )
 
-        // Concentric glowing scan rings flush on top of the capped platform
+        // Concentric glowing scan rings flush on top of the raised platform
         const ringOuter = new THREE.Mesh(
             new THREE.RingGeometry(2.6, 3.05, 48),
             new THREE.MeshBasicNodeMaterial({
@@ -191,7 +235,7 @@ export class RoboticsOverlookArea extends Area
             })
         )
         ringOuter.rotation.x = -Math.PI * 0.5
-        ringOuter.position.set(RING_CENTER.x, 0.12, RING_CENTER.z)
+        ringOuter.position.set(RING_CENTER.x, 0.19, RING_CENTER.z)
         this.group.add(ringOuter)
 
         const ringInner = new THREE.Mesh(
@@ -202,7 +246,7 @@ export class RoboticsOverlookArea extends Area
             })
         )
         ringInner.rotation.x = -Math.PI * 0.5
-        ringInner.position.set(RING_CENTER.x, 0.13, RING_CENTER.z)
+        ringInner.position.set(RING_CENTER.x, 0.2, RING_CENTER.z)
         this.group.add(ringInner)
 
         this.scanWaveMat = new THREE.MeshBasicNodeMaterial({
@@ -216,7 +260,7 @@ export class RoboticsOverlookArea extends Area
             new THREE.CylinderGeometry(2.9, 2.9, 3.6, 36, 1, true),
             this.scanWaveMat
         )
-        this.scanWave.position.set(RING_CENTER.x, 1.9, RING_CENTER.z)
+        this.scanWave.position.set(RING_CENTER.x, 2.0, RING_CENTER.z)
         this.group.add(this.scanWave)
     }
 

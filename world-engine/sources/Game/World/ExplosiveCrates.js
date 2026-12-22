@@ -3,14 +3,14 @@ import gsap from 'gsap'
 import { Game } from '../Game.js'
 import { InstancedGroup } from '../InstancedGroup.js'
 
-// Two 3-crate TNT clusters flanking the 100% dry tan-plaza Proving Grounds landing zone (z = 58.0)
+// Two 3-crate TNT clusters flanking the 100% dry concrete Proving Grounds landing zone (z = 60.6)
 const PROVING_GROUNDS_TNT_POSITIONS = [
-    { x: -8.8,  y: 0.5,  z: 55.8, rotY: 0.1 },
-    { x: -9.95, y: 0.5,  z: 55.8, rotY: -0.06 },
-    { x: -9.38, y: 1.52, z: 55.8, rotY: 0.04 },
-    { x: -8.8,  y: 0.5,  z: 60.2, rotY: -0.08 },
-    { x: -9.95, y: 0.5,  z: 60.2, rotY: 0.07 },
-    { x: -9.38, y: 1.52, z: 60.2, rotY: -0.05 },
+    { x: -2.2,  y: 0.5,  z: 58.6, rotY: 0.08 },
+    { x: -3.35, y: 0.5,  z: 58.6, rotY: -0.05 },
+    { x: -2.78, y: 1.50, z: 58.6, rotY: 0.03 },
+    { x: -2.2,  y: 0.5,  z: 62.6, rotY: -0.07 },
+    { x: -3.35, y: 0.5,  z: 62.6, rotY: 0.06 },
+    { x: -2.78, y: 1.50, z: 62.6, rotY: -0.04 },
 ]
 
 export class ExplosiveCrates
@@ -53,6 +53,7 @@ export class ExplosiveCrates
             crate.id = i
             crate.isProvingGrounds = i >= this.provingGroundsStartIndex
             crate.exploded = false
+            crate.graceUntil = crate.isProvingGrounds ? performance.now() + 1200 : 0
             crate.reference = reference.clone()
             crate.object = this.game.objects.add(
                 {
@@ -64,12 +65,14 @@ export class ExplosiveCrates
                     rotation: reference.quaternion.clone(),
                     friction: 0.7,
                     mass: 0.02,
-                    sleeping: true,
+                    sleeping: !crate.isProvingGrounds,
                     colliders: [ { shape: 'cuboid', parameters: [ 0.5, 0.5, 0.5 ], category: 'object' } ],
                     waterGravityMultiplier: - 1,
-                    contactThreshold: 0,
+                    contactThreshold: crate.isProvingGrounds ? 2.5 : 0,
                     onCollision: () =>
                     {
+                        if(performance.now() < crate.graceUntil)
+                            return
                         this.explode(crate)
                     }
                 },
@@ -223,15 +226,18 @@ export class ExplosiveCrates
 
             this.game.objects.resetObject(crate.object)
             crate.exploded = false
+            crate.graceUntil = performance.now() + 1200
             crate.object.visual.object3D.position.copy(crate.object.physical.initialState.position)
             crate.object.visual.object3D.quaternion.copy(crate.object.physical.initialState.rotation)
             crate.object.visual.object3D.needsUpdate = true
 
             this.game.ticker.wait(2, () =>
             {
-                crate.object.physical.body.setEnabled(true)
-                if(crate.object.physical.initialState.sleeping)
-                    crate.object.physical.body.sleep()
+                const body = crate.object.physical.body
+                body.setEnabled(true)
+                body.setLinvel({ x: 0, y: 0, z: 0 }, true)
+                body.setAngvel({ x: 0, y: 0, z: 0 }, true)
+                body.wakeUp()
             })
         }
 

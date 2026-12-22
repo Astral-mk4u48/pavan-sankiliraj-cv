@@ -136,6 +136,7 @@ export class Map
 
             element.addEventListener('click', () =>
             {
+                this.game.world?.areas?.circuit?.cancelLap?.()
                 this.game.achievements?.setProgress('cartographer', 1)
                 if(window.parent !== window)
                     window.parent.postMessage({ type: 'folio-zone-enter', zone: item.respawnName }, window.location.origin)

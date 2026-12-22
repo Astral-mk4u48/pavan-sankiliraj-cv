@@ -44,22 +44,22 @@ export class Respawns
             circuit.rotation = 0
         }
 
-        // Position Proving Grounds spawn on the 100% dry tan plaza facing West (-X)
+        // Position Proving Grounds spawn on the dry concrete plaza facing West (-X)
         const bowling = this.items.get('bowling')
         if(bowling)
         {
-            bowling.position.set(15.5, 2.0, 58.0)
+            bowling.position.set(21.0, 2.0, 60.6)
             bowling.rotation = Math.PI
         }
 
-        // Position Robotics Overlook spawn on the open flat south approach facing North (-Z)
+        // Position Robotics Overlook spawn on the south edge of the beveled pad facing South (+Z)
         const altar = this.items.get('altar')
         if(altar)
         {
             this.items.set('overlook', {
                 name: 'overlook',
-                position: new THREE.Vector3(75.2, 2.0, -17.5),
-                rotation: Math.PI * 0.5,
+                position: new THREE.Vector3(75.34, 2.0, -24.5),
+                rotation: -Math.PI * 0.5,
             })
         }
     }

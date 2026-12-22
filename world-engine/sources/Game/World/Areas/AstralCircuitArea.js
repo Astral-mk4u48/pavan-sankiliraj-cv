@@ -15,6 +15,30 @@ const GATES = [
     { id: 4, label: 'CP 4',           x: -56.05, z: 70.52,  rotY: -Math.PI * 0.5, width: 9.6, isStart: false },
 ]
 
+// Full closed racetrack loop polyline for off-track auto-cancel detection
+const TRACK_LOOP = [
+    [ -11.25, -0.47 ],
+    [ 37.06,  -47.82 ],
+    [ 39.7,   -80.26 ],
+    [ -15.45, -47.16 ],
+    [ -38.17, -66.28 ],
+    [ -61.81, -27.47 ],
+    [ -60.84, 15.98 ],
+    [ -56.05, 70.52 ],
+    [ -11.25, -0.47 ],
+]
+
+function pointToSegmentDist(px, pz, ax, az, bx, bz)
+{
+    const abx = bx - ax
+    const abz = bz - az
+    const lenSq = abx * abx + abz * abz
+    if(lenSq < 1e-6)
+        return Math.hypot(px - ax, pz - az)
+    const t = Math.max(0, Math.min(1, ((px - ax) * abx + (pz - az) * abz) / lenSq))
+    return Math.hypot(px - (ax + t * abx), pz - (az + t * abz))
+}
+
 const BEST_LAP_STORAGE_KEY = 'astralBestLapMs'
 
 function createChevronStripTexture(accentHex, isStart)
@@ -78,6 +102,8 @@ export class AstralCircuitArea extends Area
         this.active = false
         this.startTime = 0
         this.elapsedMs = 0
+        this.offTrackSeconds = 0
+        this.requireExitStart = false
         this.cleared = new Set()
         this.lastEmit = 0
         this.lastStartCross = -10
@@ -443,6 +469,48 @@ export class AstralCircuitArea extends Area
         gate.stripMat.color.set(tintHex)
     }
 
+    distanceToTrack(x, z)
+    {
+        let minDist = Infinity
+        for(let i = 0; i < TRACK_LOOP.length - 1; i++)
+        {
+            const a = TRACK_LOOP[i]
+            const b = TRACK_LOOP[i + 1]
+            const d = pointToSegmentDist(x, z, a[0], a[1], b[0], b[1])
+            if(d < minDist)
+                minDist = d
+        }
+        return minDist
+    }
+
+    cancelLap(reason = null)
+    {
+        if(!this.active)
+            return
+
+        this.active = false
+        this.elapsedMs = 0
+        this.offTrackSeconds = 0
+        this.requireExitStart = true
+        this.cleared.clear()
+        this.lastStartCross = this.game.ticker.elapsed
+
+        for(const gate of this.gates)
+            this.setGateVisual(gate, '#FFFFFF')
+
+        this.emitState()
+
+        if(reason && window.parent !== window)
+        {
+            window.parent.postMessage({
+                type: 'folio-toast',
+                id: `circuit-cancel-${Date.now()}`,
+                title: 'LAP CANCELLED',
+                message: reason,
+            }, window.location.origin)
+        }
+    }
+
     startLap(teleportToGrid = false)
     {
         if(teleportToGrid && this.game.physicalVehicle)
@@ -454,6 +522,8 @@ export class AstralCircuitArea extends Area
         this.active = true
         this.startTime = performance.now()
         this.elapsedMs = 0
+        this.offTrackSeconds = 0
+        this.requireExitStart = false
         this.cleared.clear()
         this.lastStartCross = this.game.ticker.elapsed
 
@@ -486,6 +556,8 @@ export class AstralCircuitArea extends Area
 
         this.active = false
         this.elapsedMs = lapMs
+        this.offTrackSeconds = 0
+        this.requireExitStart = true
         this.cleared.clear()
 
         for(const gate of this.gates)
@@ -543,12 +615,35 @@ export class AstralCircuitArea extends Area
         const pos = this.game.player.position
         const now = this.game.ticker.elapsed
 
+        // Auto-cancel active lap if rover leaves the racetrack bounds for > 5 seconds
+        if(this.active)
+        {
+            const distToTrack = this.distanceToTrack(pos.x, pos.z)
+            if(distToTrack > 18)
+            {
+                this.offTrackSeconds += (this.game.ticker.delta || 0.016)
+                if(this.offTrackSeconds >= 5.0)
+                {
+                    this.cancelLap('Left the racetrack bounds.')
+                    return
+                }
+            }
+            else
+            {
+                this.offTrackSeconds = 0
+            }
+        }
+
         // Generous full-track-width trigger zone (radius 11.5) around every centerline checkpoint
         for(const gate of this.gates)
         {
             const dist = Math.hypot(pos.x - gate.x, pos.z - gate.z)
             if(dist > 11.5)
+            {
+                if(gate.isStart)
+                    this.requireExitStart = false
                 continue
+            }
 
             if(gate.isStart)
             {
@@ -557,7 +652,7 @@ export class AstralCircuitArea extends Area
                     this.lastStartCross = now
                     this.finishLap()
                 }
-                else if(!this.active && now - this.lastStartCross > 4.0)
+                else if(!this.active && !this.requireExitStart && now - this.lastStartCross > 4.0)
                 {
                     this.startLap(false)
                 }

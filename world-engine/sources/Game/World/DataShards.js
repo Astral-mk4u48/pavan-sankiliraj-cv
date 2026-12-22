@@ -9,7 +9,7 @@ const SHARD_LOCATIONS = [
     { id: 'circuit-north', label: 'Circuit Hairpin',    x: -15.5, y: 1.5,  z: -47.2 },
     { id: 'circuit-nw',    label: 'North-West Clearing',x: -56.5, y: 1.5,  z: -62.0 },
     { id: 'overlook-east', label: 'East Overlook',      x: 71.0,  y: 1.5,  z: -20.5 },
-    { id: 'proving-jump',  label: 'Proving Ramp Apex',  x: -1.6,  y: 2.35, z: 58.0 },
+    { id: 'proving-jump',  label: 'Proving Ramp Apex',  x: 5.2,   y: 2.35, z: 60.6 },
 ]
 
 const STORAGE_KEY = 'astralDataShards'

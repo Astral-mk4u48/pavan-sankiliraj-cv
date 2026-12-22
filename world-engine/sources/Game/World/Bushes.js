@@ -6,8 +6,8 @@ import { Game } from '../Game.js'
 // Keep bushes off the circuit asphalt straightaways/curves and relocated Proving Grounds pad.
 function isBlockingRoadOrArena(x, z)
 {
-    // Relocated dry Proving Grounds plaza (z=60.5, x=-11..16)
-    if(Math.abs(z - 60.5) < 4.5 && x > -12 && x < 17)
+    // Relocated dry Proving Grounds plaza (z=60.6, x=-5..23)
+    if(Math.abs(z - 60.6) < 4.5 && x > -5 && x < 23)
         return true
 
     // Main Start/Finish straightaway (x ≈ -11.25, z ∈ [-22, 18])

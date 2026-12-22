@@ -228,6 +228,7 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
   const [toastQueue, setToastQueue] = useState<ToastItem[]>([]);
   const [contextLost, setContextLost] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
+  const awaitingLapCancelRef = useRef(false);
 
   // Direct Message modal state
   const [dmName, setDmName] = useState("");
@@ -698,8 +699,13 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
       } else if (msg.type === "folio-open-overlook") {
         setModal({ kind: "overlook" });
       } else if (msg.type === "folio-circuit-state") {
+        const nextActive = Boolean(msg.active);
+        if (awaitingLapCancelRef.current) {
+          if (nextActive) return;
+          awaitingLapCancelRef.current = false;
+        }
         setCircuitState({
-          active: Boolean(msg.active),
+          active: nextActive,
           elapsedMs: typeof msg.elapsedMs === "number" ? msg.elapsedMs : 0,
           bestMs: typeof msg.bestMs === "number" ? msg.bestMs : null,
           checkpointsCleared:
@@ -939,7 +945,7 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
             >
               <div
                 style={{ borderColor: `${accent}88` }}
-                className="flex items-center gap-4 rounded-full border bg-[#101420]/94 px-5 py-2 font-mono text-xs text-white shadow-[0_8px_24px_rgba(0,0,0,0.5)] backdrop-blur-md"
+                className="pointer-events-auto flex items-center gap-3.5 rounded-full border bg-[#101420]/94 px-5 py-2 font-mono text-xs text-white shadow-[0_8px_24px_rgba(0,0,0,0.5)] backdrop-blur-md"
               >
                 <span>
                   <span className="text-[#94A3B8]">LAP </span>
@@ -958,6 +964,24 @@ export default function WorldCanvas({ onExit }: WorldCanvasProps) {
                 <span className="text-[#22D3EE]">
                   CP {circuitState.checkpointsCleared}/{circuitState.totalCheckpoints}
                 </span>
+                <button
+                  type="button"
+                  aria-label="Cancel active lap timer"
+                  title="Cancel lap timer"
+                  onClick={() => {
+                    awaitingLapCancelRef.current = true;
+                    setCircuitState((prev) => ({
+                      ...prev,
+                      active: false,
+                      elapsedMs: 0,
+                      checkpointsCleared: 0,
+                    }));
+                    sendToWorld({ type: "folio-cancel-lap" }, true);
+                  }}
+                  className="ml-1 inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border border-[#334155] text-[11px] leading-none text-[#94A3B8] transition-colors hover:border-[#E8799B] hover:text-white"
+                >
+                  ✕
+                </button>
               </div>
             </motion.div>
           ) : null}

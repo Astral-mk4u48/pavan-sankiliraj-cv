@@ -51,6 +51,7 @@ window.addEventListener('message', (event) =>
     }
     else if(data.type === 'folio-reset')
     {
+        game.world?.areas?.circuit?.cancelLap?.()
         if(game.player && game.physicalVehicle)
         {
             if(game.reveal && game.reveal.step < 1)
@@ -63,6 +64,8 @@ window.addEventListener('message', (event) =>
     {
         if(game.reveal && game.reveal.step < 1)
             game.reveal.startExperience()
+
+        game.world?.areas?.circuit?.cancelLap?.()
 
         if(game.modals?.state === 1)
             game.modals.close()
@@ -78,6 +81,24 @@ window.addEventListener('message', (event) =>
             game.player.respawn(data.waypoint)
 
         window.focus()
+    }
+    else if(data.type === 'folio-cancel-lap')
+    {
+        game.world?.areas?.circuit?.cancelLap?.('Timer cancelled.')
+        window.focus()
+    }
+    else if(data.type === 'folio-request-pos')
+    {
+        if(game.player?.position && window.parent !== window)
+        {
+            const p = game.player.position
+            window.parent.postMessage({
+                type: 'folio-player-pos',
+                x: p.x,
+                y: p.y,
+                z: p.z,
+            }, window.location.origin)
+        }
     }
     else if(data.type === 'folio-flip-upright')
     {
