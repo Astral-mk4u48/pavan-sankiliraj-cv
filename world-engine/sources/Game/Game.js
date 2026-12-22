@@ -162,6 +162,14 @@ export class Game
                 [ 'interactivePointsKeyIconATexture',      `interactivePoints/interactivePointsKeyIconA.${compressedTextureExtension}${cb}`,     compressedTextureFormat, (resource) => { resource.minFilter = THREE.NearestFilter; resource.magFilter = THREE.NearestFilter; resource.generateMipmaps = false } ],
                 [ 'jukeboxMusicNotes',                     `jukebox/jukeboxMusicNotes.${compressedTextureExtension}${cb}`,                       compressedTextureFormat, (resource) => { resource.minFilter = THREE.LinearFilter; resource.magFilter = THREE.LinearFilter; resource.generateMipmaps = false } ],
                 [ 'achievementsGlyphsTexture',             `achievements/glyphs.${compressedTextureExtension}${cb}`,                             compressedTextureFormat, (resource) => { resource.minFilter = THREE.LinearFilter; resource.magFilter = THREE.LinearFilter; resource.generateMipmaps = false; resource.wrapS = THREE.RepeatWrapping; } ],
+                [ 'shardModel',                            `blackFriday/fragment${compressedModelSuffix}.glb${cb}`,                                'gltf' ],
+                [ 'customRampModel',                       `models/custom/stunt-ramp.glb${cb}`,                                                    'gltf' ],
+                [ 'customPlatformModel',                   `models/custom/platform-deck.glb${cb}`,                                                 'gltf' ],
+                [ 'customCrateModel',                      `models/custom/tech-crate.glb${cb}`,                                                    'gltf' ],
+                [ 'customDroneModel',                      `models/custom/rover-drone.glb${cb}`,                                                   'gltf' ],
+                [ 'customServerModel',                     `models/custom/server-tower.glb${cb}`,                                                  'gltf' ],
+                [ 'customFlagModel',                       `models/custom/marker-flag.glb${cb}`,                                                   'gltf' ],
+                [ 'customEmblemModel',                     `models/custom/holo-emblem.glb${cb}`,                                                   'gltf' ],
             ],
             (toLoad, total) =>
             {

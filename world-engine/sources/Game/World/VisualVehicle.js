@@ -561,6 +561,16 @@ export class VisualVehicle
     setScreenPosition()
     {
         this.screenPosition = new THREE.Vector2(0, 0)
+        this.overdriveActive = false
+    }
+
+    setOverdriveVisual(active)
+    {
+        this.overdriveActive = Boolean(active)
+        if(this.boostTrails?.left?.material?.color)
+            this.boostTrails.left.material.color.set(this.overdriveActive ? '#E8799B' : '#FFFFFF')
+        if(this.boostTrails?.right?.material?.color)
+            this.boostTrails.right.material.color.set(this.overdriveActive ? '#22D3EE' : '#FFFFFF')
     }
 
     update()
@@ -665,8 +675,11 @@ export class VisualVehicle
             }
         }
 
-        // Boost trails
-        const trailAlpha = physicalVehicle.goingForward && this.game.player.boosting && this.game.player.accelerating > 0 ? 1 : 0
+        // Boost trails (enhanced during Overdrive Boost)
+        const isMovingFast = physicalVehicle.goingForward && this.game.player.accelerating > 0
+        const trailAlpha = isMovingFast && (this.game.player.boosting || this.overdriveActive)
+            ? (this.overdriveActive ? 1 : 0.9)
+            : 0
         this.boostTrails.leftReference.getWorldPosition(this.boostTrails.left.position)
         this.boostTrails.left.alpha = trailAlpha
         this.boostTrails.rightReference.getWorldPosition(this.boostTrails.right.position)

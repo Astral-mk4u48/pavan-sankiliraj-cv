@@ -16,6 +16,8 @@ export class PhysicsVehicle
         this.boostMultiplier = 2
         this.topSpeed = 5
         this.topSpeedBoost = 40
+        this.overdrive = false
+        this.lowGravity = false
         this.brakeAmplitude = 35
         this.idleBrake = 0.06
         this.reverseBrake = 0.4
@@ -82,6 +84,33 @@ export class PhysicsVehicle
         {
             this.updatePostPhysics()
         }, 5)
+    }
+
+    setOverdrive(active)
+    {
+        this.overdrive = Boolean(active)
+        if(this.overdrive)
+        {
+            this.engineForceAmplitude = 390
+            this.boostMultiplier = 2.85
+            this.topSpeed = 8.5
+            this.topSpeedBoost = 56
+        }
+        else
+        {
+            this.engineForceAmplitude = 300
+            this.boostMultiplier = 2
+            this.topSpeed = 5
+            this.topSpeedBoost = 40
+        }
+        this.game.world?.visualVehicle?.setOverdriveVisual?.(this.overdrive)
+    }
+
+    setLowGravity(active)
+    {
+        this.lowGravity = Boolean(active)
+        if(this.game.physics?.world?.gravity)
+            this.game.physics.world.gravity.y = this.lowGravity ? -4.2 : -9.81
     }
 
     setChassis()
