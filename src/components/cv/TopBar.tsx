@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-
 interface TopBarProps {
   theme: "light" | "dark";
   cadMode: boolean;
@@ -9,6 +7,7 @@ interface TopBarProps {
   onToggleTheme: () => void;
   onToggleCad: () => void;
   onToggleTerminal: () => void;
+  onLaunchDrive: () => void;
 }
 
 export function TopBar({
@@ -18,13 +17,11 @@ export function TopBar({
   onToggleTheme,
   onToggleCad,
   onToggleTerminal,
+  onLaunchDrive,
 }: TopBarProps) {
   return (
-    <header
-      data-cad-label="TOP_BAR · 56px"
-      className="sticky top-0 z-30 h-14 border-b border-hairline bg-canvas"
-    >
-      <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-2 px-4 sm:px-8">
+    <header className="sticky top-0 z-30 h-14 border-b border-hairline bg-canvas">
+      <div className="mx-auto grid h-full max-w-[1440px] grid-cols-[auto_1fr_auto] items-center gap-2 px-4 sm:gap-4 sm:px-8">
         <a
           href="#top"
           className="inline-flex min-h-10 shrink-0 items-center whitespace-nowrap font-display text-sm font-extrabold tracking-tight text-ink transition-colors hover:text-accent sm:text-base"
@@ -34,33 +31,47 @@ export function TopBar({
 
         <nav
           aria-label="Primary"
-          className="flex min-w-0 items-center gap-0.5 sm:gap-2"
+          className="flex min-w-0 items-center justify-center gap-0.5 sm:gap-2"
         >
           <a
-            href="#story"
-            className="hidden min-h-10 items-center whitespace-nowrap px-2.5 text-sm text-ink-secondary transition-colors hover:text-ink md:inline-flex"
+            href="#bio"
+            className="hidden min-h-10 items-center whitespace-nowrap px-2 text-sm text-ink-secondary transition-colors hover:text-ink lg:inline-flex"
           >
-            Story
+            Bio
           </a>
           <a
             href="#builds"
-            className="hidden min-h-10 items-center whitespace-nowrap px-2.5 text-sm text-ink-secondary transition-colors hover:text-ink md:inline-flex"
+            className="hidden min-h-10 items-center whitespace-nowrap px-2 text-sm text-ink-secondary transition-colors hover:text-ink lg:inline-flex"
           >
             Builds
+          </a>
+          <a
+            href="#skills"
+            className="hidden min-h-10 items-center whitespace-nowrap px-2 text-sm text-ink-secondary transition-colors hover:text-ink lg:inline-flex"
+          >
+            Skills
+          </a>
+          <a
+            href="#honors"
+            className="hidden min-h-10 items-center whitespace-nowrap px-2 text-sm text-ink-secondary transition-colors hover:text-ink lg:inline-flex"
+          >
+            Honors
           </a>
           <button
             type="button"
             aria-expanded={terminalOpen}
             onClick={onToggleTerminal}
-            className="inline-flex min-h-10 cursor-pointer items-center whitespace-nowrap px-2 text-xs text-ink-secondary transition-colors hover:text-ink sm:px-2.5 sm:text-sm"
+            className="inline-flex min-h-10 cursor-pointer items-center whitespace-nowrap px-2 text-xs text-ink-secondary transition-colors hover:text-ink sm:text-sm"
           >
             Terminal
           </button>
+        </nav>
 
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           <div
             role="group"
             aria-label="Display mode and CAD overlay switch"
-            className="ml-0.5 inline-flex items-center border border-hairline bg-surface p-0.5 sm:ml-1"
+            className="inline-flex items-center border border-hairline bg-surface p-0.5"
           >
             <button
               type="button"
@@ -69,14 +80,14 @@ export function TopBar({
               title={`Theme: ${theme === "light" ? "Designer Gray" : "Nocturnal Obsidian"}`}
               className="inline-flex min-h-[34px] min-w-[44px] cursor-pointer items-center justify-center whitespace-nowrap px-2 font-mono text-[11px] text-ink transition-colors hover:bg-elevated"
             >
-              {theme === "light" ? "Dark" : "Gray"}
+              {theme === "light" ? "Gray" : "Dark"}
             </button>
             <span aria-hidden="true" className="h-4 w-px bg-hairline" />
             <button
               type="button"
               aria-pressed={cadMode}
               onClick={onToggleCad}
-              aria-label="Toggle CAD blueprint overlay"
+              aria-label="Toggle CAD drafting overlay"
               className={`inline-flex min-h-[34px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-2 font-mono text-[11px] transition-colors ${
                 cadMode
                   ? "bg-elevated text-ink"
@@ -85,21 +96,20 @@ export function TopBar({
             >
               <span
                 aria-hidden="true"
-                className={`h-1.5 w-1.5 ${
-                  cadMode ? "bg-accent" : "bg-hairline"
-                }`}
+                className={`h-1.5 w-1.5 ${cadMode ? "bg-accent" : "bg-hairline"}`}
               />
               <span>CAD</span>
             </button>
           </div>
 
-          <Link
-            href="/drive"
-            className="ml-1 inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap bg-accent px-3 text-xs font-semibold text-accent-ink transition-colors hover:bg-accent-hover sm:ml-2 sm:px-4 sm:text-sm"
+          <button
+            type="button"
+            onClick={onLaunchDrive}
+            className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center whitespace-nowrap bg-accent px-3 text-xs font-semibold text-accent-ink transition-colors hover:bg-accent-hover sm:px-4 sm:text-sm"
           >
             Launch /drive
-          </Link>
-        </nav>
+          </button>
+        </div>
       </div>
     </header>
   );

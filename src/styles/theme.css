@@ -14,8 +14,10 @@
   --pcb-copper: #C87D4B;
   --pcb-crimson: #D92338;
   --pcb-silkscreen: #DCDAD3;
-  --cad-grid: rgba(217, 35, 56, 0.22);
-  --cad-line: rgba(217, 35, 56, 0.55);
+  --cad-grid: rgba(17, 18, 20, 0.08);
+  --cad-grid-major: rgba(217, 35, 56, 0.11);
+  --cad-line: rgba(217, 35, 56, 0.28);
+  --cad-text: rgba(217, 35, 56, 0.78);
   --shadow-tint: rgba(17, 18, 20, 0.08);
   --bg-page: var(--bg-canvas);
   --bg-world: #0C0D10;
@@ -37,8 +39,10 @@
   --pcb-copper: #D68A56;
   --pcb-crimson: #E11D48;
   --pcb-silkscreen: #E6E5E0;
-  --cad-grid: rgba(225, 29, 72, 0.28);
-  --cad-line: rgba(225, 29, 72, 0.65);
+  --cad-grid: rgba(242, 241, 236, 0.06);
+  --cad-grid-major: rgba(225, 29, 72, 0.12);
+  --cad-line: rgba(225, 29, 72, 0.34);
+  --cad-text: rgba(225, 29, 72, 0.85);
   --shadow-tint: rgba(0, 0, 0, 0.42);
   --bg-page: var(--bg-canvas);
   --bg-world: #0C0D10;
@@ -49,38 +53,50 @@
   display: none !important;
 }
 
-[data-cad="on"] [data-cad-label] {
+/* Tasteful architectural CAD overlay: ONLY top-level <section data-cad-section="..."> */
+[data-cad="on"] section[data-cad-section] {
   position: relative;
-  outline: 1px dashed var(--cad-line);
-  outline-offset: -1px;
+  border-top: 1px solid var(--cad-line);
+  border-bottom: 1px solid var(--cad-line);
 }
 
-[data-cad="on"] [data-cad-label]::before {
-  content: attr(data-cad-label);
+[data-cad="on"] section[data-cad-section]::before {
+  content: "+  " attr(data-cad-section);
   position: absolute;
-  top: 0;
-  left: 0;
+  top: 8px;
+  left: 12px;
   z-index: 25;
   pointer-events: none;
-  padding: 2px 6px;
   font-family: var(--font-jetbrains), monospace;
   font-size: 10px;
-  line-height: 1.2;
-  color: var(--accent-ink);
-  background-color: var(--accent);
+  line-height: 1;
+  color: var(--cad-text);
+}
+
+[data-cad="on"] section[data-cad-section]::after {
+  content: "+";
+  position: absolute;
+  top: 6px;
+  right: 12px;
+  z-index: 25;
+  pointer-events: none;
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--cad-text);
 }
 
 .astral-cad-grid {
   background-image:
     linear-gradient(to right, var(--cad-grid) 1px, transparent 1px),
     linear-gradient(to bottom, var(--cad-grid) 1px, transparent 1px),
-    linear-gradient(to right, var(--cad-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--cad-line) 1px, transparent 1px);
+    linear-gradient(to right, var(--cad-grid-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--cad-grid-major) 1px, transparent 1px);
   background-size:
-    24px 24px,
-    24px 24px,
-    120px 120px,
-    120px 120px;
+    32px 32px,
+    32px 32px,
+    160px 160px,
+    160px 160px;
 }
 
 @keyframes astral-blink {

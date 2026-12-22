@@ -2,9 +2,9 @@
 
 import { useEffect, useRef } from "react";
 
-const TRAIL_COUNT = 12;
+const TRAIL_COUNT = 14;
 const VIEW_W = 1440;
-const VIEW_H = 720;
+const VIEW_H = 680;
 
 interface SpringNode {
   x: number;
@@ -14,88 +14,88 @@ interface SpringNode {
 }
 
 const TRACE_PATHS = [
-  "M 70 110 H 290 L 340 160 H 540 L 580 200 H 710",
-  "M 70 142 H 265 L 315 192 H 510 L 550 232 H 710",
-  "M 70 174 H 240 L 290 224 H 480 L 520 264 H 660",
-  "M 110 560 H 320 L 380 500 H 560 L 605 455 H 720",
-  "M 110 592 H 350 L 410 532 H 590 L 635 487 H 735",
-  "M 1370 120 H 1120 L 1060 180 H 900 L 860 220 H 780",
-  "M 1370 152 H 1095 L 1035 212 H 880 L 840 252 H 770",
-  "M 1370 530 H 1110 L 1050 470 H 890 L 850 430 H 780",
-  "M 1370 562 H 1135 L 1075 502 H 920 L 880 462 H 795",
-  "M 250 70 V 260 L 310 320 V 450",
-  "M 1190 70 V 280 L 1130 340 V 640",
-  "M 430 660 V 490 L 480 440 H 610",
-  "M 1010 660 V 520 L 960 470 H 860",
-  "M 660 80 V 185 L 690 215",
-  "M 780 80 V 185 L 750 215",
-  "M 340 360 H 545",
-  "M 895 360 H 1140",
+  "M 96 116 H 290 L 340 166 H 532 L 570 204 H 696",
+  "M 96 146 H 268 L 318 196 H 504 L 542 234 H 696",
+  "M 96 176 H 244 L 294 226 H 474 L 512 264 H 650",
+  "M 110 530 H 320 L 376 474 H 552 L 598 428 H 712",
+  "M 110 560 H 348 L 404 504 H 584 L 628 460 H 726",
+  "M 1344 120 H 1120 L 1062 178 H 904 L 866 216 H 782",
+  "M 1344 150 H 1094 L 1036 208 H 884 L 846 246 H 772",
+  "M 1344 508 H 1110 L 1052 450 H 896 L 856 410 H 782",
+  "M 1344 538 H 1136 L 1078 480 H 926 L 886 440 H 796",
+  "M 250 96 V 260 L 310 320 V 430",
+  "M 1190 96 V 270 L 1130 330 V 584",
+  "M 430 604 V 468 L 478 420 H 592",
+  "M 1010 604 V 488 L 962 440 H 866",
+  "M 660 96 V 184 L 690 214",
+  "M 780 96 V 184 L 750 214",
+  "M 340 344 H 545",
+  "M 895 344 H 1140",
 ];
 
 const CRIMSON_BUS = [
-  "M 40 352 H 215 L 250 317 H 565",
-  "M 40 368 H 225 L 260 333 H 565",
-  "M 875 322 H 1165 L 1205 282 H 1400",
-  "M 875 338 H 1175 L 1215 298 H 1400",
-  "M 712 455 V 635 L 675 672",
-  "M 728 455 V 625 L 765 662",
+  "M 88 336 H 215 L 250 301 H 566",
+  "M 88 352 H 225 L 260 317 H 566",
+  "M 874 308 H 1165 L 1205 268 H 1352",
+  "M 874 324 H 1175 L 1215 284 H 1352",
+  "M 712 436 V 582 L 675 618",
+  "M 728 436 V 572 L 765 608",
 ];
 
 const VIAS: Array<[number, number]> = [
-  [290, 110],
-  [540, 160],
-  [315, 192],
-  [380, 500],
-  [560, 500],
-  [1060, 180],
-  [900, 180],
-  [1050, 470],
-  [890, 470],
+  [290, 116],
+  [532, 166],
+  [318, 196],
+  [376, 474],
+  [552, 474],
+  [1062, 178],
+  [904, 178],
+  [1052, 450],
+  [896, 450],
   [250, 260],
-  [1190, 280],
-  [480, 440],
-  [960, 470],
-  [660, 185],
-  [780, 185],
-  [545, 360],
-  [895, 360],
-  [340, 360],
-  [1140, 360],
+  [1190, 270],
+  [478, 420],
+  [962, 440],
+  [660, 184],
+  [780, 184],
+  [545, 344],
+  [895, 344],
+  [340, 344],
+  [1140, 344],
   [180, 280],
-  [1260, 410],
-  [395, 250],
-  [1045, 290],
-  [510, 590],
-  [930, 585],
+  [1260, 398],
+  [395, 248],
+  [1045, 280],
+  [510, 560],
+  [930, 558],
 ];
 
 const FASTENERS: Array<[number, number]> = [
   [44, 44],
   [1396, 44],
-  [44, 676],
-  [1396, 676],
-  [596, 240],
-  [844, 240],
-  [596, 444],
-  [844, 444],
+  [44, 636],
+  [1396, 636],
+  [596, 224],
+  [844, 224],
+  [596, 422],
+  [844, 422],
 ];
 
 const SMD_PARTS: Array<{ x: number; y: number; w: number; h: number }> = [
-  { x: 356, y: 210, w: 22, h: 10 },
-  { x: 356, y: 228, w: 22, h: 10 },
-  { x: 392, y: 210, w: 22, h: 10 },
-  { x: 392, y: 228, w: 22, h: 10 },
-  { x: 486, y: 396, w: 12, h: 24 },
-  { x: 506, y: 396, w: 12, h: 24 },
-  { x: 526, y: 396, w: 12, h: 24 },
-  { x: 912, y: 216, w: 24, h: 12 },
-  { x: 944, y: 216, w: 24, h: 12 },
-  { x: 912, y: 400, w: 12, h: 26 },
-  { x: 932, y: 400, w: 12, h: 26 },
-  { x: 952, y: 400, w: 12, h: 26 },
-  { x: 1082, y: 408, w: 38, h: 18 },
-  { x: 312, y: 468, w: 40, h: 18 },
+  { x: 356, y: 204, w: 22, h: 10 },
+  { x: 356, y: 222, w: 22, h: 10 },
+  { x: 392, y: 204, w: 22, h: 10 },
+  { x: 392, y: 222, w: 22, h: 10 },
+  { x: 486, y: 378, w: 12, h: 24 },
+  { x: 506, y: 378, w: 12, h: 24 },
+  { x: 526, y: 378, w: 12, h: 24 },
+  { x: 912, y: 208, w: 24, h: 12 },
+  { x: 944, y: 208, w: 24, h: 12 },
+  { x: 912, y: 382, w: 12, h: 26 },
+  { x: 932, y: 382, w: 12, h: 26 },
+  { x: 952, y: 382, w: 12, h: 26 },
+  { x: 1082, y: 392, w: 38, h: 18 },
+  { x: 312, y: 448, w: 40, h: 18 },
 ];
 
 export function HeroXRay() {
@@ -103,7 +103,7 @@ export function HeroXRay() {
   const circleRefs = useRef<Array<SVGCircleElement | null>>([]);
   const pointerRef = useRef<{ x: number; y: number; active: boolean }>({
     x: 720,
-    y: 342,
+    y: 332,
     active: false,
   });
 
@@ -113,13 +113,13 @@ export function HeroXRay() {
     ).matches;
 
     const nodes: SpringNode[] = Array.from({ length: TRAIL_COUNT }, (_, i) => ({
-      x: 720 + Math.cos(i * 0.45) * 18,
-      y: 342 + Math.sin(i * 0.45) * 10,
+      x: 720 + Math.cos(i * 0.42) * 16,
+      y: 332 + Math.sin(i * 0.42) * 10,
       vx: 0,
       vy: 0,
     }));
 
-    const applyNodes = () => {
+    const applyNodes = (boost: number) => {
       const p = pointerRef.current;
       for (let i = 0; i < TRAIL_COUNT; i++) {
         const el = circleRefs.current[i];
@@ -127,13 +127,13 @@ export function HeroXRay() {
         const n = nodes[i];
         el.setAttribute("cx", n.x.toFixed(1));
         el.setAttribute("cy", n.y.toFixed(1));
-        const baseR = p.active ? 118 - i * 6.5 : 88 - i * 5.2;
-        el.setAttribute("r", Math.max(22, baseR).toFixed(1));
+        const baseR = p.active ? 124 - i * 6.4 + boost : 92 - i * 5.0;
+        el.setAttribute("r", Math.max(20, Math.min(148, baseR)).toFixed(1));
       }
     };
 
     if (reduced) {
-      applyNodes();
+      applyNodes(0);
       return;
     }
 
@@ -146,31 +146,34 @@ export function HeroXRay() {
 
       const leadTargetX = target.active
         ? target.x
-        : 720 + Math.sin(elapsed * 0.55) * 155;
+        : 720 + Math.sin(elapsed * 0.55) * 175;
       const leadTargetY = target.active
         ? target.y
-        : 344 + Math.cos(elapsed * 0.85) * 34;
+        : 336 + Math.cos(elapsed * 0.85) * 32;
 
       nodes[0].vx += (leadTargetX - nodes[0].x) * 0.24;
       nodes[0].vy += (leadTargetY - nodes[0].y) * 0.24;
-      nodes[0].vx *= 0.66;
-      nodes[0].vy *= 0.66;
+      nodes[0].vx *= 0.65;
+      nodes[0].vy *= 0.65;
       nodes[0].x += nodes[0].vx;
       nodes[0].y += nodes[0].vy;
+
+      const speed = Math.hypot(nodes[0].vx, nodes[0].vy);
+      const speedBoost = Math.min(20, speed * 0.6);
 
       for (let i = 1; i < TRAIL_COUNT; i++) {
         const prev = nodes[i - 1];
         const curr = nodes[i];
-        const k = 0.28 - i * 0.008;
-        curr.vx += (prev.x - curr.x) * k;
-        curr.vy += (prev.y - curr.y) * k;
-        curr.vx *= 0.68;
-        curr.vy *= 0.68;
+        const stiffness = 0.29 - i * 0.008;
+        curr.vx += (prev.x - curr.x) * stiffness;
+        curr.vy += (prev.y - curr.y) * stiffness;
+        curr.vx *= 0.67;
+        curr.vy *= 0.67;
         curr.x += curr.vx;
         curr.y += curr.vy;
       }
 
-      applyNodes();
+      applyNodes(speedBoost);
       rafId = window.requestAnimationFrame(tick);
     };
 
@@ -195,12 +198,12 @@ export function HeroXRay() {
   return (
     <section
       id="top"
+      data-cad-section="01 // HERO_CHASSIS"
       aria-label="Pavan Sankiliraj"
       className="relative flex min-h-[calc(100svh-6rem)] w-full items-center justify-center px-4 py-6 sm:px-8 sm:py-10"
     >
       <div
         ref={stageRef}
-        data-cad-label="HERO_XRAY_STAGE · 1440×720"
         onPointerMove={(e) => updatePointerFromEvent(e.clientX, e.clientY)}
         onPointerDown={(e) => updatePointerFromEvent(e.clientX, e.clientY)}
         onPointerLeave={() => {
@@ -214,7 +217,7 @@ export function HeroXRay() {
           viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
           className="block h-auto w-full"
           role="img"
-          aria-label="Pavan Sankiliraj monumental display typography with interactive internal PCB hardware reveal"
+          aria-label="Pavan Sankiliraj display typography with interactive internal PCB hardware reveal"
         >
           <defs>
             <filter
@@ -232,7 +235,7 @@ export function HeroXRay() {
               <feColorMatrix
                 in="blur"
                 mode="matrix"
-                values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"
+                values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10"
                 result="goo"
               />
               <feComposite in="SourceGraphic" in2="goo" operator="atop" />
@@ -248,8 +251,8 @@ export function HeroXRay() {
                       circleRefs.current[i] = node;
                     }}
                     cx={720}
-                    cy={342}
-                    r={Math.max(22, 88 - i * 5.2)}
+                    cy={332}
+                    r={Math.max(20, 92 - i * 5.0)}
                     fill="#FFFFFF"
                   />
                 ))}
@@ -280,14 +283,14 @@ export function HeroXRay() {
             fill="var(--bg-surface)"
           />
 
-          {/* Subtle chassis registration lines */}
+          {/* Inner chassis registration frame (x=88..1352, y=88..592) */}
           <g stroke="var(--border-hairline)" strokeWidth="1">
             <line x1="0" y1="88" x2={VIEW_W} y2="88" />
-            <line x1="0" y1="632" x2={VIEW_W} y2="632" />
+            <line x1="0" y1="592" x2={VIEW_W} y2="592" />
             <line x1="88" y1="0" x2="88" y2={VIEW_H} />
             <line x1="1352" y1="0" x2="1352" y2={VIEW_H} />
             <line x1="720" y1="0" x2="720" y2="88" />
-            <line x1="720" y1="632" x2="720" y2={VIEW_H} />
+            <line x1="720" y1="592" x2="720" y2={VIEW_H} />
           </g>
 
           {/* Corner machined fasteners */}
@@ -320,7 +323,7 @@ export function HeroXRay() {
             </g>
           ))}
 
-          {/* Monumental Display Name — depth shadow + matte carbon ink */}
+          {/* Display name sized with generous side margins inside x=88..1352 */}
           <g
             fontFamily="var(--font-syne), sans-serif"
             fontWeight="800"
@@ -329,18 +332,18 @@ export function HeroXRay() {
           >
             <text
               x="724"
-              y="336"
-              fontSize="248"
-              letterSpacing="-10"
+              y="314"
+              fontSize="190"
+              letterSpacing="-5"
               fill="var(--shadow-tint)"
             >
               PAVAN
             </text>
             <text
               x="724"
-              y="526"
-              fontSize="164"
-              letterSpacing="-6"
+              y="462"
+              fontSize="104"
+              letterSpacing="-3"
               fill="var(--shadow-tint)"
             >
               SANKILIRAJ
@@ -348,25 +351,25 @@ export function HeroXRay() {
 
             <text
               x="720"
-              y="330"
-              fontSize="248"
-              letterSpacing="-10"
+              y="308"
+              fontSize="190"
+              letterSpacing="-5"
               fill="var(--ink-primary)"
             >
               PAVAN
             </text>
             <text
               x="720"
-              y="520"
-              fontSize="164"
-              letterSpacing="-6"
+              y="456"
+              fontSize="104"
+              letterSpacing="-3"
               fill="var(--ink-primary)"
             >
               SANKILIRAJ
             </text>
           </g>
 
-          {/* Subtle chassis silkscreen ticks */}
+          {/* Subtle chassis silkscreen coordinates */}
           <g
             fontFamily="var(--font-jetbrains), monospace"
             fontSize="13"
@@ -378,15 +381,15 @@ export function HeroXRay() {
             <text x="1332" y="52" textAnchor="end">
               32.9546 N, 97.0150 W
             </text>
-            <text x="108" y="676">
-              COPPELL, TX
+            <text x="108" y="640">
+              COPPELL, TX · CHS9 2030
             </text>
-            <text x="1332" y="676" textAnchor="end">
-              SWEEP TO X-RAY
+            <text x="1332" y="640" textAnchor="end">
+              MOVE CURSOR TO X-RAY
             </text>
           </g>
 
-          {/* REVEALED INTERNAL HARDWARE LAYER (Liquid Cursor SVG Mask) */}
+          {/* REVEALED INTERNAL HARDWARE LAYER (Liquid Metaball Mask) */}
           <g mask="url(#hero-liquid-mask)" aria-hidden="true">
             <rect
               x="0"
@@ -410,7 +413,7 @@ export function HeroXRay() {
               strokeWidth="3"
               strokeLinejoin="round"
               strokeLinecap="square"
-              strokeOpacity="0.88"
+              strokeOpacity="0.9"
             >
               {TRACE_PATHS.map((d, idx) => (
                 <path key={`trace-${idx}`} d={d} />
@@ -431,23 +434,23 @@ export function HeroXRay() {
             </g>
 
             {/* Braided ribbon cable harness */}
-            <g fill="none" strokeLinecap="round" opacity="0.85">
+            <g fill="none" strokeLinecap="round" opacity="0.88">
               <path
-                d="M 120 355 C 210 355, 250 420, 340 420 H 560"
+                d="M 118 338 C 208 338, 250 400, 340 400 H 566"
                 stroke="var(--pcb-silkscreen)"
-                strokeWidth="2"
+                strokeWidth="2.2"
                 strokeDasharray="6 6"
               />
               <path
-                d="M 120 370 C 210 370, 250 435, 340 435 H 560"
+                d="M 118 354 C 208 354, 250 416, 340 416 H 566"
                 stroke="var(--pcb-copper)"
-                strokeWidth="2.5"
+                strokeWidth="2.6"
                 strokeDasharray="10 4"
               />
               <path
-                d="M 880 412 H 1090 C 1170 412, 1210 350, 1320 350"
+                d="M 874 396 H 1090 C 1170 396, 1210 334, 1322 334"
                 stroke="var(--pcb-crimson)"
-                strokeWidth="2.5"
+                strokeWidth="2.6"
                 strokeDasharray="8 5"
               />
             </g>
@@ -478,7 +481,7 @@ export function HeroXRay() {
                   fill="var(--pcb-silkscreen)"
                   fillOpacity="0.16"
                   stroke="var(--pcb-silkscreen)"
-                  strokeOpacity="0.6"
+                  strokeOpacity="0.65"
                   strokeWidth="1"
                 />
                 <rect
@@ -498,51 +501,48 @@ export function HeroXRay() {
               </g>
             ))}
 
-            {/* Central ESP32-S3-WROOM-1 RF shield module */}
+            {/* Central ESP32-S3 RF shield module */}
             <g>
               <rect
                 x="568"
-                y="214"
+                y="204"
                 width="304"
-                height="256"
+                height="244"
                 rx="4"
                 fill="var(--pcb-substrate)"
                 stroke="var(--pcb-silkscreen)"
-                strokeOpacity="0.7"
+                strokeOpacity="0.72"
                 strokeWidth="2"
               />
-              {/* Exposed RF antenna meander */}
               <path
-                d="M 594 252 H 846 M 604 268 H 836 M 604 268 V 284 H 660 V 268 M 692 268 V 284 H 748 V 268 M 780 268 V 284 H 836"
+                d="M 594 240 H 846 M 604 256 H 836 M 604 256 V 272 H 660 V 256 M 692 256 V 272 H 748 V 256 M 780 256 V 272 H 836"
                 fill="none"
                 stroke="var(--pcb-copper)"
                 strokeWidth="3"
               />
-              {/* Brushed metal shield plate */}
               <rect
                 x="612"
-                y="296"
+                y="284"
                 width="216"
-                height="136"
+                height="128"
                 rx="3"
                 fill="var(--pcb-silkscreen)"
                 fillOpacity="0.12"
                 stroke="var(--pcb-silkscreen)"
                 strokeWidth="1.5"
               />
-              {/* IC pin pads */}
-              {Array.from({ length: 12 }, (_, i) => (
+              {Array.from({ length: 11 }, (_, i) => (
                 <g key={`pin-${i}`}>
                   <rect
                     x="558"
-                    y={246 + i * 17}
+                    y={236 + i * 17}
                     width="12"
                     height="7"
                     fill="var(--pcb-copper)"
                   />
                   <rect
                     x="870"
-                    y={246 + i * 17}
+                    y={236 + i * 17}
                     width="12"
                     height="7"
                     fill="var(--pcb-copper)"
@@ -551,7 +551,7 @@ export function HeroXRay() {
               ))}
               <rect
                 x="628"
-                y="312"
+                y="300"
                 width="10"
                 height="10"
                 fill="var(--pcb-crimson)"
@@ -560,28 +560,29 @@ export function HeroXRay() {
                 fontFamily="var(--font-jetbrains), monospace"
                 fill="var(--pcb-silkscreen)"
               >
-                <text x="720" y="346" fontSize="22" fontWeight="600" textAnchor="middle">
-                  ESP32-S3
+                <text x="720" y="334" fontSize="19" fontWeight="600" textAnchor="middle">
+                  ESP32-S3 // 240MHZ
                 </text>
-                <text x="720" y="370" fontSize="12" textAnchor="middle" opacity="0.82">
-                  WROOM-1 · 240MHZ · I2C-1602
+                <text x="720" y="358" fontSize="12" textAnchor="middle" opacity="0.82">
+                  WROOM-1 · I2C-1602 · UART
                 </text>
-                <text x="720" y="392" fontSize="11" textAnchor="middle" opacity="0.68">
-                  3V3 / GND / GPIO / UART
+                <text x="720" y="382" fontSize="11" textAnchor="middle" opacity="0.68">
+                  3V3 / GND / GPIO / SPI0
                 </text>
                 <text
                   x="720"
-                  y="416"
-                  fontSize="11"
+                  y="402"
+                  fontSize="12"
+                  fontWeight="600"
                   textAnchor="middle"
                   fill="var(--pcb-crimson)"
                 >
-                  ASTRAL-NODE REV.4
+                  ASTRAL-NODE
                 </text>
               </g>
             </g>
 
-            {/* Standoffs & fasteners inside cavity */}
+            {/* Standoffs & fasteners */}
             {FASTENERS.map(([fx, fy]) => (
               <g key={`pcb-fastener-${fx}-${fy}`}>
                 <circle
@@ -603,7 +604,7 @@ export function HeroXRay() {
               </g>
             ))}
 
-            {/* Cutout typography outlines registering with outer layer */}
+            {/* Cutout stencil matching outer display name */}
             <g
               fontFamily="var(--font-syne), sans-serif"
               fontWeight="800"
@@ -611,33 +612,32 @@ export function HeroXRay() {
               fill="none"
               stroke="var(--pcb-silkscreen)"
               strokeWidth="2"
-              strokeOpacity="0.88"
+              strokeOpacity="0.9"
             >
-              <text x="720" y="330" fontSize="248" letterSpacing="-10">
+              <text x="720" y="308" fontSize="190" letterSpacing="-5">
                 PAVAN
               </text>
-              <text x="720" y="520" fontSize="164" letterSpacing="-6">
+              <text x="720" y="456" fontSize="104" letterSpacing="-3">
                 SANKILIRAJ
               </text>
             </g>
 
-            {/* Peripheral PCB silkscreen markings */}
             <g
               fontFamily="var(--font-jetbrains), monospace"
               fontSize="12"
               fill="var(--pcb-silkscreen)"
               fillOpacity="0.72"
             >
-              <text x="116" y="102">
-                BUS_A · SPI0
+              <text x="116" y="108">
+                ASTRAL-NODE · REV.4
               </text>
-              <text x="116" y="550">
+              <text x="116" y="520">
                 PWR_RAIL · 3V3_REG
               </text>
-              <text x="1324" y="112" textAnchor="end">
+              <text x="1324" y="110" textAnchor="end">
                 STARKCORE_I2C
               </text>
-              <text x="1324" y="520" textAnchor="end">
+              <text x="1324" y="496" textAnchor="end">
                 ROVER_IMU_TX
               </text>
             </g>

@@ -34,10 +34,10 @@ export function CadOverlay({ active }: CadOverlayProps) {
   return (
     <div
       aria-hidden="true"
-      className="astral-cad-grid pointer-events-none fixed inset-0 z-30"
+      className="astral-cad-grid pointer-events-none fixed inset-0 z-20"
     >
-      <div className="fixed right-4 top-16 border border-accent bg-surface px-2.5 py-1 font-mono text-[10px] text-ink">
-        CAD_ACTIVE · {metrics.w}×{metrics.h}px · Y:{metrics.y}px
+      <div className="fixed right-4 top-16 border border-hairline bg-surface px-2.5 py-1 font-mono text-[10px] text-ink-secondary">
+        + CAD // {metrics.w}×{metrics.h} · Y:{metrics.y}
       </div>
     </div>
   );
