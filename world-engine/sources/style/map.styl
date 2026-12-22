@@ -311,17 +311,17 @@
                 bottom calc(100% - 12px)
 
             .name
-                background rgba(16, 20, 32, 0.92)
-                border 1px solid rgba(232, 121, 155, 0.55)
-                border-radius 4px
+                background rgba(14, 18, 28, 0.94)
+                border 1px solid rgba(232, 121, 155, 0.62)
+                border-radius 5px
                 text-transform uppercase
                 color #F8F4F2
                 font-size 11px
                 font-weight 700
                 padding 3px 8px
-                letter-spacing 0.8px
+                letter-spacing 0.7px
                 text-align center
-                box-shadow 0 4px 12px rgba(0, 0, 0, 0.45)
+                box-shadow 0 4px 14px rgba(0, 0, 0, 0.52)
                 white-space nowrap
                 transform-origin 50% 80%
                 transform scale(1, 1)
@@ -333,3 +333,29 @@
 
                 br
                     display none
+
+        // Offset pill labels only (keep diamond pin dead-center on exact world coordinate)
+        &[data-zone="projects"] .name-container
+            transform translate(44px, 16px)
+
+        &[data-zone="career"] .name-container
+            transform translate(-12px, -18px)
+
+        &[data-zone="lab"] .name-container
+            transform translate(-56px, 24px)
+
+        &[data-zone="landing"] .name-container
+            transform translate(22px, 4px)
+
+        &[data-zone="bowling"] .name-container
+            transform translate(0px, 6px)
+
+        &[data-zone="social"] .name-container
+            transform translate(0px, -6px)
+
+        &.is-visited .pin
+            background #E8799B
+            border-color #14171F
+
+        &.is-visited .name
+            border-color rgba(232, 121, 155, 0.9)
