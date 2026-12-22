@@ -2,12 +2,19 @@ import type { MetadataRoute } from "next";
 import { SITE_CONFIG } from "@/data/portfolio";
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  const now = new Date();
   return [
     {
       url: SITE_CONFIG.domain,
-      lastModified: new Date(),
+      lastModified: now,
       changeFrequency: "monthly",
       priority: 1,
+    },
+    {
+      url: `${SITE_CONFIG.domain}/drive`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.8,
     },
   ];
 }
