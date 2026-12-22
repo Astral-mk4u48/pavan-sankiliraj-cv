@@ -11,9 +11,9 @@ import { BuildsWorkbench } from "@/components/cv/BuildsWorkbench";
 import { SkillsMatrix } from "@/components/cv/SkillsMatrix";
 import { HonorsLedger } from "@/components/cv/HonorsLedger";
 import { DrivePortal } from "@/components/cv/DrivePortal";
+import { ContactSection } from "@/components/cv/ContactSection";
 import { Footer } from "@/components/cv/Footer";
 import { AstralShell } from "@/components/cv/AstralShell";
-import { CadOverlay } from "@/components/cv/CadOverlay";
 import { ProjectSpecModal } from "@/components/cv/ProjectSpecModal";
 
 const THEME_EVENT = "astral-theme-change";
@@ -37,13 +37,13 @@ function getServerThemeSnapshot(): "light" | "dark" {
 
 interface EditorialCvClientProps {
   builds: BuildDossierItem[];
-  syncMode: "live-isr" | "seed-fallback";
+  isLiveSync: boolean;
   syncedAt: string;
 }
 
 export function EditorialCvClient({
   builds,
-  syncMode,
+  isLiveSync,
   syncedAt,
 }: EditorialCvClientProps) {
   const theme = useSyncExternalStore(
@@ -51,7 +51,6 @@ export function EditorialCvClient({
     getClientThemeSnapshot,
     getServerThemeSnapshot,
   );
-  const [cadMode, setCadMode] = useState(false);
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [activeSpecProject, setActiveSpecProject] =
     useState<BuildDossierItem | null>(null);
@@ -66,31 +65,10 @@ export function EditorialCvClient({
     window.dispatchEvent(new Event(THEME_EVENT));
   }, []);
 
-  const handleToggleTheme = useCallback(() => {
-    applyTheme(theme === "light" ? "dark" : "light");
-  }, [applyTheme, theme]);
-
-  const handleToggleCad = useCallback(() => {
-    setCadMode((prev) => {
-      const next = !prev;
-      if (next) {
-        document.documentElement.dataset.cad = "on";
-      } else {
-        delete document.documentElement.dataset.cad;
-      }
-      return next;
-    });
-  }, []);
-
   // Full document navigation guarantees 3D foliage/leaves initialize cleanly on /drive.
   const handleLaunchDrive = useCallback(() => {
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/drive");
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      delete document.documentElement.dataset.cad;
-    };
   }, []);
 
   useEffect(() => {
@@ -128,21 +106,13 @@ export function EditorialCvClient({
     <MotionConfig reducedMotion="user">
       <BootSequence />
       <div className="min-h-[100svh] bg-canvas text-ink">
-        <TopBar
-          theme={theme}
-          cadMode={cadMode}
-          terminalOpen={terminalOpen}
-          onToggleTheme={handleToggleTheme}
-          onToggleCad={handleToggleCad}
-          onToggleTerminal={() => setTerminalOpen((open) => !open)}
-          onLaunchDrive={handleLaunchDrive}
-        />
+        <TopBar onLaunchDrive={handleLaunchDrive} />
         <main id="main-content">
           <HeroXRay />
           <BioSection />
           <BuildsWorkbench
             builds={builds}
-            syncMode={syncMode}
+            isLiveSync={isLiveSync}
             syncedAt={syncedAt}
             onOpenSpecs={setActiveSpecProject}
             onLaunchDrive={handleLaunchDrive}
@@ -150,11 +120,11 @@ export function EditorialCvClient({
           <SkillsMatrix />
           <HonorsLedger />
           <DrivePortal onLaunchDrive={handleLaunchDrive} />
+          <ContactSection />
         </main>
         <Footer />
       </div>
 
-      <CadOverlay active={cadMode} />
       <ProjectSpecModal
         project={activeSpecProject}
         onClose={() => setActiveSpecProject(null)}
@@ -164,11 +134,9 @@ export function EditorialCvClient({
         open={terminalOpen}
         builds={builds}
         theme={theme}
-        cadMode={cadMode}
-        onToggleOpen={() => setTerminalOpen((open) => !open)}
+        onOpen={() => setTerminalOpen(true)}
         onClose={() => setTerminalOpen(false)}
         onSetTheme={applyTheme}
-        onToggleCad={handleToggleCad}
         onOpenProject={setActiveSpecProject}
         onLaunchDrive={handleLaunchDrive}
       />

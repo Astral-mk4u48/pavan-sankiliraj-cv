@@ -9,11 +9,9 @@ interface AstralShellProps {
   open: boolean;
   builds: BuildDossierItem[];
   theme: "light" | "dark";
-  cadMode: boolean;
-  onToggleOpen: () => void;
+  onOpen: () => void;
   onClose: () => void;
   onSetTheme: (theme: "light" | "dark") => void;
-  onToggleCad: () => void;
   onOpenProject: (build: BuildDossierItem) => void;
   onLaunchDrive: () => void;
 }
@@ -33,8 +31,6 @@ const BASE_COMMANDS = [
   "github",
   "drive",
   "theme",
-  "cad",
-  "xray",
   "status",
   "neofetch",
   "contact",
@@ -42,27 +38,24 @@ const BASE_COMMANDS = [
 ];
 
 const QUICK_CHIPS = [
-  "help",
   "whoami",
   "projects",
-  "status",
   "theme dark",
-  "cad",
+  "theme light",
   "drive",
   "contact",
-  "clear",
 ];
 
 const INITIAL_LINES: TermLine[] = [
   {
     id: 1,
     kind: "accent",
-    text: "astral-sh — pavan@astral-node (Ubuntu 24.04 LTS · 32GB DDR4)",
+    text: "astral-sh — pavan@astral-node (Ubuntu 24.04 LTS)",
   },
   {
     id: 2,
     kind: "out",
-    text: "Type 'help' for commands, 'Tab' to autocomplete, 'Esc' to collapse.",
+    text: "Type 'help' for commands, 'Tab' to autocomplete, 'Esc' to close.",
   },
 ];
 
@@ -70,11 +63,9 @@ export function AstralShell({
   open,
   builds,
   theme,
-  cadMode,
-  onToggleOpen,
+  onOpen,
   onClose,
   onSetTheme,
-  onToggleCad,
   onOpenProject,
   onLaunchDrive,
 }: AstralShellProps) {
@@ -159,47 +150,49 @@ export function AstralShell({
     if (cmd === "help") {
       out.push(
         { kind: "accent", text: "astral-sh commands:" },
-        { kind: "out", text: "  help              List available commands" },
-        { kind: "out", text: "  whoami            Profile, location & core stack" },
-        { kind: "out", text: "  projects | ls     List synced builds & status tags" },
-        { kind: "out", text: "  open <project>    Open verified URL or spec drawer" },
-        { kind: "out", text: "  github            Open GitHub & list pinned repos" },
-        { kind: "out", text: "  drive             Full-load 3D world at /drive" },
-        { kind: "out", text: "  theme light|dark  Switch Designer Gray / Obsidian" },
-        { kind: "out", text: "  cad | xray        Toggle architectural CAD grid" },
-        { kind: "out", text: "  status | neofetch astral-node specs & telemetry link" },
-        { kind: "out", text: "  contact           Copy me@pavan-sankiliraj.cv" },
-        { kind: "out", text: "  clear             Clear terminal history" },
+        { kind: "out", text: "  help              List commands" },
+        { kind: "out", text: "  whoami            Profile & core stack" },
+        { kind: "out", text: "  projects | ls     List synced builds" },
+        { kind: "out", text: "  open <project>    Open URL or specs" },
+        { kind: "out", text: "  github            Open GitHub profile" },
+        { kind: "out", text: "  drive             Open 3D world (/drive)" },
+        { kind: "out", text: "  theme dark|light  Switch site palette" },
+        { kind: "out", text: "  status | neofetch astral-node specs" },
+        { kind: "out", text: "  contact           Copy email address" },
+        { kind: "out", text: "  clear             Clear output" },
       );
     } else if (cmd === "whoami") {
       out.push(
         { kind: "accent", text: `${SITE_CONFIG.name} (${SITE_CONFIG.handle})` },
-        { kind: "out", text: `${SITE_CONFIG.education} · ${SITE_CONFIG.location}` },
+        { kind: "out", text: `${SITE_CONFIG.education}` },
         {
           kind: "out",
-          text: "Focus: Robotics, CS&E & AI | astral-node | ESP32-S3 | Next.js & FastAPI",
+          text: "Focus: Robotics, CS&E & AI · astral-node · ESP32-S3 · Next.js",
         },
         {
           kind: "out",
-          text: "Leadership: CTO @ A4A · Co-Exec @ Water the Willow (501(c)(3))",
+          text: "CTO @ A4A · Co-Exec @ Water the Willow (501(c)(3))",
         },
       );
     } else if (cmd === "projects" || cmd === "ls") {
-      out.push({ kind: "accent", text: `Synced builds (${builds.length}):` });
+      out.push({ kind: "accent", text: `Builds (${builds.length}):` });
       for (const b of builds) {
         out.push({
           kind: "out",
-          text: `  [${b.status}]`.padEnd(12, " ") + `${b.slug.padEnd(33, " ")} ${b.title}`,
+          text: `[${b.status}]`.padEnd(11, " ") + `${b.slug} — ${b.title}`,
         });
       }
       out.push({
         kind: "out",
-        text: "Run 'open <slug>' to launch live URL or open specification sheet.",
+        text: "Run 'open <slug>' to view demo or specs.",
       });
     } else if (cmd === "open") {
       const target = args.join(" ").toLowerCase();
       if (!target) {
-        out.push({ kind: "warn", text: "Usage: open <project-slug>. Run 'projects' to list slugs." });
+        out.push({
+          kind: "warn",
+          text: "Usage: open <slug>. Run 'projects' first.",
+        });
       } else {
         const match = builds.find(
           (b) =>
@@ -207,75 +200,60 @@ export function AstralShell({
             b.title.toLowerCase().includes(target),
         );
         if (!match) {
-          out.push({ kind: "warn", text: `No build matched '${target}'. Run 'projects'.` });
+          out.push({ kind: "warn", text: `No build matched '${target}'.` });
         } else if (match.internalRoute) {
-          out.push({ kind: "accent", text: "Launching 3D studio at /drive..." });
+          out.push({ kind: "accent", text: "Loading /drive..." });
           append(out);
           onLaunchDrive();
           return;
         } else if (match.liveUrl) {
           window.open(match.liveUrl, "_blank", "noopener,noreferrer");
-          out.push({
-            kind: "accent",
-            text: `Opened verified endpoint: ${match.liveUrl}`,
-          });
+          out.push({ kind: "accent", text: `Opened ${match.liveUrl}` });
         } else {
           onOpenProject(match);
           out.push({
             kind: "accent",
-            text: `Opened spec sheet for ${match.title} [${match.status}]`,
+            text: `Opened specs for ${match.title} [${match.status}]`,
           });
         }
       }
     } else if (cmd === "github") {
       window.open(SITE_CONFIG.githubUrl, "_blank", "noopener,noreferrer");
-      out.push(
-        { kind: "accent", text: `Opened ${SITE_CONFIG.githubUrl}` },
-        { kind: "out", text: "  astral-node-telemetry       Homelab observability" },
-        { kind: "out", text: "  multi-tenant-event-analytics Event & webhook platform" },
-        { kind: "out", text: "  pavan-sankiliraj-cv         Editorial CV + /drive engine" },
-        { kind: "out", text: "  aurahealth                  Rune Health full-stack app" },
-        { kind: "out", text: "  A4A                         America 4 Africa platform" },
-        { kind: "out", text: "  Pavan-IoT-Bridge            ESP32-S3 hardware bridge" },
-      );
+      out.push({ kind: "accent", text: `Opened ${SITE_CONFIG.githubUrl}` });
     } else if (cmd === "drive") {
-      out.push({ kind: "accent", text: "Loading /drive (full initialization)..." });
+      out.push({ kind: "accent", text: "Loading /drive..." });
       append(out);
+      // Full navigation ensures 3D foliage/leaves initialize cleanly.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/drive");
       return;
     } else if (cmd === "theme") {
       const mode = (args[0] ?? "").toLowerCase();
       if (mode === "light" || mode === "gray") {
         onSetTheme("light");
-        out.push({ kind: "accent", text: "Theme switched -> Designer Gray" });
+        out.push({ kind: "accent", text: "Theme -> Designer Gray" });
       } else if (mode === "dark" || mode === "obsidian") {
         onSetTheme("dark");
-        out.push({ kind: "accent", text: "Theme switched -> Nocturnal Obsidian" });
+        out.push({ kind: "accent", text: "Theme -> Nocturnal Obsidian" });
       } else if (!mode) {
         const next = theme === "light" ? "dark" : "light";
         onSetTheme(next);
         out.push({
           kind: "accent",
-          text: `Theme toggled -> ${next === "light" ? "Designer Gray" : "Nocturnal Obsidian"}`,
+          text: `Theme -> ${next === "light" ? "Designer Gray" : "Nocturnal Obsidian"}`,
         });
       } else {
-        out.push({ kind: "warn", text: "Usage: theme light | theme dark" });
+        out.push({ kind: "warn", text: "Usage: theme dark | theme light" });
       }
-    } else if (cmd === "cad" || cmd === "xray") {
-      onToggleCad();
-      out.push({
-        kind: "accent",
-        text: `CAD drafting overlay -> ${!cadMode ? "ON" : "OFF"}`,
-      });
     } else if (cmd === "status" || cmd === "neofetch") {
       out.push(
         { kind: "accent", text: "pavan@astral-node" },
-        { kind: "out", text: "  Hardware:  Dell Latitude 7480 (headless bare-metal)" },
-        { kind: "out", text: "  OS:        Ubuntu 24.04 LTS x86_64" },
-        { kind: "out", text: "  Memory:    32GB DDR4" },
-        { kind: "out", text: "  Storage:   M.2 SATA + dual-bay 2TB HDD dock" },
-        { kind: "out", text: "  Services:  Docker · Tailscale · PM2 · Upstash Redis" },
-        { kind: "out", text: "  Telemetry: https://astral-node-telemetry.vercel.app" },
+        { kind: "out", text: "  Hardware: Dell Latitude 7480" },
+        { kind: "out", text: "  OS:       Ubuntu 24.04 LTS x86_64" },
+        { kind: "out", text: "  Memory:   32GB DDR4" },
+        { kind: "out", text: "  Storage:  M.2 SATA + dual-bay 2TB HDD dock" },
+        { kind: "out", text: "  Services: Docker · Tailscale · PM2 · Redis" },
+        { kind: "out", text: "  Live:     astral-node-telemetry.vercel.app" },
       );
     } else if (cmd === "contact") {
       if (navigator.clipboard?.writeText) {
@@ -283,18 +261,12 @@ export function AstralShell({
           .writeText(SITE_CONFIG.email)
           .then(() => {
             append([
-              {
-                kind: "accent",
-                text: `Copied ${SITE_CONFIG.email} to clipboard.`,
-              },
+              { kind: "accent", text: `Copied ${SITE_CONFIG.email}` },
             ]);
           })
           .catch(() => {
             append([
-              {
-                kind: "warn",
-                text: `Clipboard unavailable. Email: ${SITE_CONFIG.email}`,
-              },
+              { kind: "warn", text: `Email: ${SITE_CONFIG.email}` },
             ]);
           });
         out.push({ kind: "out", text: `Copying ${SITE_CONFIG.email}...` });
@@ -304,7 +276,7 @@ export function AstralShell({
     } else {
       out.push({
         kind: "warn",
-        text: `astral-sh: command not found: ${cmd}. Try 'help'.`,
+        text: `astral-sh: not found: ${cmd}. Try 'help'.`,
       });
     }
 
@@ -312,55 +284,50 @@ export function AstralShell({
   };
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-surface">
-      {/* Collapsed / header bar (40px) — single prompt left, unclipped hint right */}
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls="astral-sh-panel"
-        onClick={onToggleOpen}
-        className="flex h-10 w-full cursor-pointer items-center justify-between gap-4 px-4 text-left font-mono text-xs transition-colors hover:bg-elevated sm:px-6"
-      >
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span aria-hidden="true" className="h-2 w-2 shrink-0 bg-accent" />
-          <span className="truncate text-ink">pavan@astral-node:~$</span>
-          <span
-            aria-hidden="true"
-            className="astral-cursor-blink inline-block h-3.5 w-1.5 shrink-0 bg-accent"
-          />
-        </div>
-
-        <span className="shrink-0 whitespace-nowrap pr-0.5 text-[11px] text-ink-secondary">
-          {open ? "Esc to collapse" : "Press / or click"}
-        </span>
-      </button>
-
-      {/* Expandable drawer */}
-      <AnimatePresence initial={false}>
+    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2.5">
+      <AnimatePresence>
         {open ? (
-          <motion.div
-            id="astral-sh-panel"
-            key="astral-sh-panel"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "min(320px, 68svh)", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
+          <motion.section
+            key="astral-widget-panel"
+            role="dialog"
+            aria-label="astral-sh interactive terminal"
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.97 }}
             transition={{
               type: "spring",
               stiffness: 420,
-              damping: 38,
-              mass: 0.9,
+              damping: 34,
+              mass: 0.85,
             }}
-            className="flex flex-col overflow-hidden border-t border-hairline bg-canvas"
+            className="flex h-[min(420px,72svh)] w-[min(400px,calc(100vw-2.5rem))] flex-col overflow-hidden border border-ink bg-canvas shadow-[0_12px_36px_var(--shadow-tint)]"
           >
+            {/* Header bar */}
+            <div className="flex h-10 shrink-0 items-center justify-between border-b border-hairline bg-surface px-3.5 font-mono text-xs">
+              <div className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-2 w-2 bg-accent" />
+                <span className="text-ink">pavan@astral-node:~</span>
+              </div>
+              <button
+                type="button"
+                aria-label="Minimize terminal"
+                onClick={onClose}
+                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center border border-transparent text-sm text-ink-secondary transition-colors hover:border-hairline hover:bg-elevated hover:text-ink"
+              >
+                ×
+              </button>
+            </div>
+
+            {/* Output area */}
             <div
               ref={scrollRef}
               onClick={() => inputRef.current?.focus({ preventScroll: true })}
-              className="flex-1 space-y-1 overflow-y-auto px-4 py-3 font-mono text-xs leading-relaxed sm:px-6"
+              className="flex-1 space-y-1 overflow-y-auto px-3.5 py-3 font-mono text-[11px] leading-relaxed"
             >
               {lines.map((line) => (
                 <pre
                   key={line.id}
-                  className={`whitespace-pre-wrap break-words font-mono text-xs ${
+                  className={`whitespace-pre-wrap break-words font-mono text-[11px] ${
                     line.kind === "cmd"
                       ? "text-ink"
                       : line.kind === "accent"
@@ -375,28 +342,30 @@ export function AstralShell({
               ))}
             </div>
 
-            <div className="flex flex-wrap gap-1.5 border-t border-hairline bg-surface px-4 py-2 sm:px-6">
+            {/* Quick-command chips */}
+            <div className="flex flex-wrap gap-1 border-t border-hairline bg-surface px-3 py-2">
               {QUICK_CHIPS.map((chip) => (
                 <button
                   key={chip}
                   type="button"
                   onClick={() => runCommand(chip)}
-                  className="inline-flex min-h-[28px] cursor-pointer items-center whitespace-nowrap border border-hairline bg-canvas px-2 font-mono text-[11px] text-ink-secondary transition-colors hover:border-ink hover:text-ink"
+                  className="inline-flex min-h-[26px] cursor-pointer items-center whitespace-nowrap border border-hairline bg-canvas px-2 font-mono text-[10px] text-ink-secondary transition-colors hover:border-ink hover:text-ink"
                 >
                   {chip}
                 </button>
               ))}
             </div>
 
+            {/* Command input */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 runCommand(input);
               }}
-              className="flex items-center gap-2 border-t border-hairline bg-surface px-4 py-2.5 sm:px-6"
+              className="flex items-center gap-2 border-t border-hairline bg-surface px-3.5 py-2.5"
             >
-              <span className="shrink-0 font-mono text-xs text-accent">
-                pavan@astral-node:~$
+              <span className="shrink-0 font-mono text-[11px] text-accent">
+                ~$
               </span>
               <input
                 ref={inputRef}
@@ -432,13 +401,25 @@ export function AstralShell({
                 autoComplete="off"
                 spellCheck={false}
                 aria-label="astral-sh command input"
-                placeholder="help, whoami, open astral-node-telemetry, theme dark, cad..."
-                className="w-full bg-transparent font-mono text-xs text-ink outline-none placeholder:text-ink-secondary/60"
+                placeholder="help, theme dark, drive..."
+                className="w-full bg-transparent font-mono text-[11px] text-ink outline-none placeholder:text-ink-secondary/60"
               />
             </form>
-          </motion.div>
+          </motion.section>
         ) : null}
       </AnimatePresence>
+
+      {/* Collapsed floating launcher button */}
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label={open ? "Close astral-sh terminal" : "Open astral-sh terminal"}
+        onClick={open ? onClose : onOpen}
+        className="inline-flex min-h-[42px] cursor-pointer items-center gap-2.5 whitespace-nowrap border border-hairline bg-surface px-3.5 font-mono text-xs text-ink shadow-[0_6px_20px_var(--shadow-tint)] transition-colors hover:border-ink hover:bg-elevated"
+      >
+        <span aria-hidden="true" className="h-2 w-2 bg-accent" />
+        <span>&gt;_ astral-sh</span>
+      </button>
     </div>
   );
 }
