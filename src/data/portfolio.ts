@@ -1,4 +1,4 @@
-export type ProjectStatus = "LIVE" | "IN DEV" | "HARDWARE" | "REPO";
+export type ProjectStatus = "LIVE" | "IN DEV" | "HARDWARE" | "REPO" | "ARCHIVED";
 export type ProjectDomain =
   | "Hardware & Robotics"
   | "Full-Stack & AI"
@@ -258,23 +258,22 @@ export const PROJECTS: ProjectItem[] = [
     summary:
       "Texas TSA embedded hardware model pairing an ESP32-S3 controller with a 1602 I2C display and asynchronous sensor telemetry.",
     details:
-      "Custom MicroPython and C++ routines running environmental sensor polling, character LCD status framing, and serial/Wi-Fi bridge messaging within constrained SRAM and power budgets.",
+      "Standalone Texas TSA competition hardware model running custom MicroPython and C++ routines for environmental sensor polling, character LCD status framing, and real-time local diagnostics within constrained SRAM and power budgets.",
     problem:
-      "Blocking sensor reads stall embedded LCD refreshes and drop inbound telemetry commands.",
+      "Blocking sensor reads stall embedded LCD refreshes and drop live local telemetry updates during demonstrations.",
     architecture:
-      "Non-blocking polling scheduler separates I2C 1602 character updates from UART/Wi-Fi packet buffering in static SRAM buffers.",
+      "Non-blocking polling scheduler separates I2C 1602 character updates from sensor sampling and diagnostic state framing inside static SRAM buffers.",
     outcome:
-      "Competition-ready Texas TSA hardware model with responsive local readout and IoT bridge source on GitHub.",
+      "Standalone Texas TSA hardware competition model delivering responsive local readout and reliable battery-powered sensor telemetry.",
     architectureNotes:
-      "Non-blocking polling scheduler separates I2C 1602 character updates from UART/Wi-Fi packet buffering in static SRAM buffers.",
+      "Non-blocking polling scheduler separates I2C 1602 character updates from sensor sampling and diagnostic state framing inside static SRAM buffers.",
     specs: [
       { label: "Event", value: "Texas TSA Hardware Model" },
       { label: "MCU", value: "ESP32-S3 (240MHz)" },
       { label: "Display", value: "1602 Character I2C" },
-      { label: "Code", value: "MicroPython / C++" },
+      { label: "Format", value: "Standalone Hardware Build" },
     ],
-    stack: ["ESP32-S3", "MicroPython", "C++", "I2C/Sensors", "UART Bridge"],
-    repoUrl: "https://github.com/Astral-mk4u48/Pavan-IoT-Bridge",
+    stack: ["ESP32-S3", "MicroPython", "C++", "I2C/Sensors"],
     featured: true,
   },
   {
@@ -314,27 +313,27 @@ export const PROJECTS: ProjectItem[] = [
     year: "2025–2026",
     category: "Full-Stack",
     domain: "Full-Stack & AI",
-    status: "LIVE",
+    status: "ARCHIVED",
     summary:
-      "AI-powered health platform delivering real-time macro charting, natural-language food logging, and 400+ exercise guides.",
+      "Completed AI-powered health platform featuring macro charting, natural-language food logging, and 400+ exercise guides.",
     details:
-      "Built with Next.js, Supabase PostgreSQL with Row-Level Security, Google OAuth, Resend, and Gemini 2.5 Flash for structured meal parsing and ingredient swaps.",
+      "Completed full-stack build engineered with Next.js, Supabase PostgreSQL with Row-Level Security, Google OAuth, Resend, and Gemini 2.5 Flash. Preserved as a live demo and no longer in active development.",
     problem:
       "Manual calorie logging and scattered workout spreadsheets make daily nutrition and training tracking slow.",
     architecture:
       "Gemini 2.5 Flash transforms free-text meal entries into validated JSON macro records persisted per user under Supabase RLS policies.",
     outcome:
-      "Live full-stack app shipping 400+ exercises, 500+ recipes, leaderboards, and interactive charting.",
+      "Completed/archived full-stack build preserved as a live demo (no longer in active development), featuring 400+ exercises, 500+ recipes, and charting.",
     architectureNotes:
       "Gemini 2.5 Flash transforms free-text meal entries into validated JSON macro records persisted per user under Supabase RLS policies.",
     specs: [
       { label: "Database", value: "Supabase PostgreSQL + RLS" },
       { label: "AI Layer", value: "Gemini 2.5 Flash" },
       { label: "Catalog", value: "400+ Exercises · 500+ Recipes" },
-      { label: "Deploy", value: "Live on Vercel" },
+      { label: "Deploy", value: "Archived (Live Demo)" },
     ],
     stack: ["Next.js", "TypeScript", "Supabase", "Gemini 2.5 Flash", "Resend"],
-    liveUrl: "https://aurahealth-seven.vercel.app",
+    liveUrl: "https://therunehealth.vercel.app/login",
     repoUrl: "https://github.com/Astral-mk4u48/aurahealth",
     featured: false,
   },

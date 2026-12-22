@@ -1,4 +1,4 @@
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import {
   PROJECTS,
   type ProjectDomain,
@@ -25,11 +25,13 @@ export interface BuildDossierItem {
   primaryLanguage?: string;
   stargazerCount?: number;
   updatedAt?: string;
+  readmeSummary?: string;
   source: "local" | "github" | "hybrid";
 }
 
 export interface SyncedBuildsResult {
   items: BuildDossierItem[];
+  isLiveSync: boolean;
   mode: "live-isr" | "seed-fallback";
   syncedAt: string;
 }
@@ -45,6 +47,9 @@ interface GitHubRepoNode {
   repositoryTopics?: {
     nodes: Array<{ topic: { name: string } }>;
   };
+  object?: {
+    text?: string | null;
+  } | null;
 }
 
 interface GitHubGraphQLResponse {
@@ -62,6 +67,7 @@ interface GitHubGraphQLResponse {
 
 const GITHUB_USERNAME = "Astral-mk4u48";
 const WEEKLY_REVALIDATE_SECONDS = 604800; // 7 days
+export const GITHUB_CACHE_TAG = "github-projects";
 
 const GITHUB_QUERY = `
 query PortfolioBuilds($login: String!) {
@@ -76,6 +82,16 @@ query PortfolioBuilds($login: String!) {
           stargazerCount
           updatedAt
           primaryLanguage { name }
+          repositoryTopics(first: 12) {
+            nodes {
+              topic { name }
+            }
+          }
+          object(expression: "HEAD:README.md") {
+            ... on Blob {
+              text
+            }
+          }
         }
       }
     }
@@ -93,11 +109,18 @@ query PortfolioBuilds($login: String!) {
             topic { name }
           }
         }
+        object(expression: "HEAD:README.md") {
+          ... on Blob {
+            text
+          }
+        }
       }
     }
   }
 }
 `;
+
+const ACRONYMS = new Set(["ai", "api", "pty", "cli", "sql", "a4a", "cv", "iot", "ui", "ux", "rls", "sms", "tcp", "udp"]);
 
 // Verified fallback catalog used when GITHUB_TOKEN is unset or GitHub API is unreachable.
 const SEED_REPOS: GitHubRepoNode[] = [
@@ -128,15 +151,15 @@ const SEED_REPOS: GitHubRepoNode[] = [
     url: "https://github.com/Astral-mk4u48/pavan-sankiliraj-cv",
     homepageUrl: "https://pavan-sankiliraj-cv.vercel.app",
     stargazerCount: 0,
-    updatedAt: "2026-12-22T19:20:00Z",
+    updatedAt: "2026-12-22T21:00:00Z",
     primaryLanguage: { name: "TypeScript" },
   },
   {
     name: "aurahealth",
     description:
-      "AI-powered personal health platform tracking macro serialization, 400+ exercise guides, and live user charts using Next.js, Supabase, and Gemini 2.5 Flash.",
+      "Completed AI-powered personal health platform tracking macros, 400+ exercise guides, and user state charts with Next.js, Supabase, and Gemini 2.5 Flash.",
     url: "https://github.com/Astral-mk4u48/aurahealth",
-    homepageUrl: "https://aurahealth-seven.vercel.app",
+    homepageUrl: "https://therunehealth.vercel.app/login",
     stargazerCount: 0,
     updatedAt: "2026-06-08T13:09:05Z",
     primaryLanguage: { name: "TypeScript" },
@@ -150,16 +173,6 @@ const SEED_REPOS: GitHubRepoNode[] = [
     stargazerCount: 0,
     updatedAt: "2026-06-08T13:10:53Z",
     primaryLanguage: { name: "HTML" },
-  },
-  {
-    name: "Pavan-IoT-Bridge",
-    description:
-      "Embedded microcontroller telemetry bridge and serial/network relay scripts for ESP32-S3 hardware prototypes.",
-    url: "https://github.com/Astral-mk4u48/Pavan-IoT-Bridge",
-    homepageUrl: null,
-    stargazerCount: 0,
-    updatedAt: "2026-06-08T13:09:05Z",
-    primaryLanguage: { name: "Python" },
   },
   {
     name: "Coding-Buds-Tutorial",
@@ -199,14 +212,13 @@ const REPO_TO_CURATED_SLUG: Record<string, string> = {
   "pavan-sankiliraj-cv": "pavan-sankiliraj-cv",
   aurahealth: "rune-health",
   a4a: "a4a-platform",
-  "pavan-iot-bridge": "esp32-microcontroller-frameworks",
   "coding-buds-tutorial": "coding-buds-platform",
 };
 
 function normalizeUrl(url?: string | null): string | undefined {
   if (!url) return undefined;
   const trimmed = url.trim();
-  if (!trimmed) return undefined;
+  if (!trimmed || !/^https?:\/\//i.test(trimmed)) return undefined;
   // Filter out offline custom domains so broken links never sneak in from GitHub homepages.
   if (
     trimmed.includes("waterthewillow.org") ||
@@ -218,13 +230,74 @@ function normalizeUrl(url?: string | null): string | undefined {
   return trimmed;
 }
 
+function formatRepoTitle(name: string): string {
+  return name
+    .replace(/[_-]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .map((word) => {
+      const lower = word.toLowerCase();
+      if (ACRONYMS.has(lower)) return lower.toUpperCase();
+      return word.charAt(0).toUpperCase() + word.slice(1);
+    })
+    .join(" ");
+}
+
+function extractReadmeSummary(markdown?: string | null): string | undefined {
+  if (!markdown) return undefined;
+
+  let cleaned = markdown
+    // Remove fenced code blocks
+    .replace(/```[\s\S]*?```/g, " ")
+    // Remove HTML comments and tags (including badge wrappers)
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    // Remove markdown images and badges
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    // Convert markdown links [label](url) to label
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    // Strip markdown headings, blockquotes, and list markers
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(
+      (line) =>
+        line.length > 0 &&
+        !line.startsWith("#") &&
+        !line.startsWith("|") &&
+        !line.startsWith("---") &&
+        !line.startsWith("===") &&
+        !/^[-*]\s*(license|mit|copyright)\b/i.test(line),
+    )
+    .map((line) => line.replace(/^[-*>]\s+/, "").replace(/[`*_~]/g, ""))
+    .join(" ");
+
+  cleaned = cleaned.replace(/\s+/g, " ").trim();
+  if (cleaned.length < 24) return undefined;
+
+  const sentences = cleaned.match(/[^.!?]+[.!?]+/g);
+  if (sentences && sentences.length > 0) {
+    const joined = sentences.slice(0, 2).join(" ").trim();
+    return joined.length > 260 ? `${joined.slice(0, 257).trimEnd()}...` : joined;
+  }
+
+  return cleaned.length > 260 ? `${cleaned.slice(0, 257).trimEnd()}...` : cleaned;
+}
+
+function getRepoTopics(repo?: GitHubRepoNode): string[] {
+  if (!repo?.repositoryTopics?.nodes) return [];
+  return repo.repositoryTopics.nodes
+    .map((n) => n.topic.name.trim())
+    .filter((name) => name.length > 0 && name.toLowerCase() !== "portfolio-featured");
+}
+
 function inferDomainFromRepo(repo: GitHubRepoNode): ProjectDomain {
-  const haystack = `${repo.name} ${repo.description ?? ""}`.toLowerCase();
+  const haystack = `${repo.name} ${repo.description ?? ""} ${getRepoTopics(repo).join(" ")}`.toLowerCase();
   if (
     haystack.includes("esp32") ||
     haystack.includes("iot") ||
     haystack.includes("rover") ||
-    haystack.includes("hardware")
+    haystack.includes("hardware") ||
+    haystack.includes("robotics")
   ) {
     return "Hardware & Robotics";
   }
@@ -235,7 +308,8 @@ function inferDomainFromRepo(repo: GitHubRepoNode): ProjectDomain {
     haystack.includes("pty") ||
     haystack.includes("redis") ||
     haystack.includes("docker") ||
-    haystack.includes("node")
+    haystack.includes("node") ||
+    haystack.includes("infra")
   ) {
     return "Infrastructure";
   }
@@ -251,6 +325,15 @@ function toDossierFromProject(
   project: ProjectItem,
   repo?: GitHubRepoNode,
 ): BuildDossierItem {
+  const readmeSummary = extractReadmeSummary(repo?.object?.text);
+  // Curated liveUrl/repoUrl always take precedence over GitHub metadata so fixes stick.
+  const resolvedLiveUrl = normalizeUrl(project.liveUrl ?? repo?.homepageUrl);
+  const resolvedRepoUrl = project.repoUrl
+    ? normalizeUrl(project.repoUrl)
+    : repo?.url
+      ? normalizeUrl(repo.url)
+      : undefined;
+
   return {
     slug: project.slug,
     title: project.title,
@@ -263,12 +346,13 @@ function toDossierFromProject(
     outcome: project.outcome,
     specs: project.specs,
     stack: project.stack,
-    liveUrl: normalizeUrl(project.liveUrl ?? repo?.homepageUrl),
-    repoUrl: normalizeUrl(project.repoUrl ?? repo?.url),
+    liveUrl: resolvedLiveUrl,
+    repoUrl: resolvedRepoUrl,
     internalRoute: project.internalRoute,
     primaryLanguage: repo?.primaryLanguage?.name,
     stargazerCount: repo?.stargazerCount,
     updatedAt: repo?.updatedAt,
+    readmeSummary,
     source: repo ? "hybrid" : "local",
   };
 }
@@ -277,42 +361,52 @@ function toDossierFromUnknownRepo(repo: GitHubRepoNode): BuildDossierItem {
   const slug = repo.name.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
   const liveUrl = normalizeUrl(repo.homepageUrl);
   const lang = repo.primaryLanguage?.name ?? "TypeScript";
+  const topics = getRepoTopics(repo);
+  const readmeSummary = extractReadmeSummary(repo.object?.text);
   const year = yearFromIso(repo.updatedAt);
+  const stack = Array.from(
+    new Set([lang, ...topics.slice(0, 5), ...(liveUrl ? ["Vercel"] : [])]),
+  );
 
   return {
     slug,
-    title: repo.name,
+    title: formatRepoTitle(repo.name),
     year,
     domain: inferDomainFromRepo(repo),
     status: liveUrl ? "LIVE" : "REPO",
     summary:
       repo.description ??
+      readmeSummary ??
       "Public repository synced weekly from GitHub via Next.js ISR.",
     problem:
-      "Public engineering repository maintained on GitHub (@Astral-mk4u48) and surfaced automatically through weekly GraphQL sync.",
-    architecture:
       repo.description ??
-      `Implemented primarily in ${lang} with source history tracked on GitHub.`,
+      "Public engineering repository maintained on GitHub (@Astral-mk4u48) and surfaced via weekly GraphQL sync.",
+    architecture:
+      readmeSummary ??
+      `Implemented primarily in ${lang}${topics.length > 0 ? ` (${topics.slice(0, 4).join(", ")})` : ""} with source history on GitHub.`,
     outcome: liveUrl
-      ? "Deployed live and linked directly from GitHub homepage metadata."
-      : "Available as open source on GitHub.",
+      ? "Deployed live and linked directly from GitHub repository metadata."
+      : "Published as an open-source repository on GitHub.",
     specs: [
       { label: "Language", value: lang },
       { label: "Stars", value: String(repo.stargazerCount) },
       { label: "Updated", value: repo.updatedAt.slice(0, 10) },
-      { label: "Source", value: "GitHub Weekly Sync" },
+      { label: "Sync", value: "GitHub Weekly ISR" },
     ],
-    stack: [lang, "Git", ...(liveUrl ? ["Vercel"] : [])],
+    stack,
     liveUrl,
     repoUrl: repo.url,
     primaryLanguage: lang,
     stargazerCount: repo.stargazerCount,
     updatedAt: repo.updatedAt,
+    readmeSummary,
     source: "github",
   };
 }
 
-function deduplicateRepos(nodes: Array<GitHubRepoNode | null | undefined>): GitHubRepoNode[] {
+function deduplicateRepos(
+  nodes: Array<GitHubRepoNode | null | undefined>,
+): GitHubRepoNode[] {
   const map = new Map<string, GitHubRepoNode>();
   for (const node of nodes) {
     if (!node || !node.name || !node.url) continue;
@@ -326,11 +420,11 @@ function deduplicateRepos(nodes: Array<GitHubRepoNode | null | undefined>): GitH
 
 async function fetchGitHubRepos(): Promise<{
   repos: GitHubRepoNode[];
-  mode: "live-isr" | "seed-fallback";
+  isLiveSync: boolean;
 }> {
   const token = process.env.GITHUB_TOKEN?.trim();
   if (!token) {
-    return { repos: SEED_REPOS, mode: "seed-fallback" };
+    return { repos: SEED_REPOS, isLiveSync: false };
   }
 
   try {
@@ -345,18 +439,21 @@ async function fetchGitHubRepos(): Promise<{
         query: GITHUB_QUERY,
         variables: { login: GITHUB_USERNAME },
       }),
-      next: { revalidate: WEEKLY_REVALIDATE_SECONDS },
+      next: {
+        revalidate: WEEKLY_REVALIDATE_SECONDS,
+        tags: [GITHUB_CACHE_TAG],
+      },
       signal: AbortSignal.timeout(8000),
     });
 
     if (!response.ok) {
-      return { repos: SEED_REPOS, mode: "seed-fallback" };
+      return { repos: SEED_REPOS, isLiveSync: false };
     }
 
     const payload = (await response.json()) as GitHubGraphQLResponse;
     const user = payload.data?.user;
     if (!user) {
-      return { repos: SEED_REPOS, mode: "seed-fallback" };
+      return { repos: SEED_REPOS, isLiveSync: false };
     }
 
     const pinned = user.pinnedItems?.nodes ?? [];
@@ -370,24 +467,25 @@ async function fetchGitHubRepos(): Promise<{
 
     const merged = deduplicateRepos([...pinned, ...tagged]);
     if (merged.length === 0) {
-      return { repos: SEED_REPOS, mode: "seed-fallback" };
+      return { repos: SEED_REPOS, isLiveSync: false };
     }
 
-    return { repos: merged, mode: "live-isr" };
+    return { repos: merged, isLiveSync: true };
   } catch {
-    return { repos: SEED_REPOS, mode: "seed-fallback" };
+    return { repos: SEED_REPOS, isLiveSync: false };
   }
 }
 
 export async function getSyncedBuilds(): Promise<SyncedBuildsResult> {
   "use cache";
+  cacheTag(GITHUB_CACHE_TAG);
   cacheLife({
     revalidate: WEEKLY_REVALIDATE_SECONDS,
     stale: 86400,
     expire: 2592000,
   });
 
-  const { repos, mode } = await fetchGitHubRepos();
+  const { repos, isLiveSync } = await fetchGitHubRepos();
   const repoByKey = new Map<string, GitHubRepoNode>();
   for (const repo of repos) {
     repoByKey.set(repo.name.toLowerCase(), repo);
@@ -397,7 +495,6 @@ export async function getSyncedBuilds(): Promise<SyncedBuildsResult> {
   const usedRepoNames = new Set<string>();
   const items: BuildDossierItem[] = [];
 
-  // 1. Ensure curated flagship local/hardware/non-profit builds appear first.
   for (const slug of LOCAL_FLAGSHIP_SLUGS) {
     const project = PROJECTS.find((p) => p.slug === slug);
     if (!project) continue;
@@ -413,7 +510,6 @@ export async function getSyncedBuilds(): Promise<SyncedBuildsResult> {
     items.push(toDossierFromProject(project, repo));
   }
 
-  // 2. Append weekly-synced GitHub pinned & portfolio-featured repos (enriched when mapped).
   for (const repo of repos) {
     const key = repo.name.toLowerCase();
     if (usedRepoNames.has(key)) continue;
@@ -429,7 +525,6 @@ export async function getSyncedBuilds(): Promise<SyncedBuildsResult> {
       }
     }
 
-    // Skip external fork/collaborator duplicate if name overlaps known curated item.
     if (key === "coding-buds" && usedSlugs.has("coding-buds-platform")) {
       continue;
     }
@@ -440,7 +535,8 @@ export async function getSyncedBuilds(): Promise<SyncedBuildsResult> {
 
   return {
     items,
-    mode,
+    isLiveSync,
+    mode: isLiveSync ? "live-isr" : "seed-fallback",
     syncedAt: new Date().toISOString().slice(0, 10),
   };
 }
