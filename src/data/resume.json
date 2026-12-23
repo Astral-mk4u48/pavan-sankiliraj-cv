@@ -2,13 +2,17 @@
   "lastUpdated": "2026-12-23",
   "header": {
     "name": "Pavan Sankiliraj",
+    "tagline": "",
     "location": "Coppell, TX",
     "email": "me@pavan-sankiliraj.cv",
     "website": "pavan-sankiliraj.cv",
     "websiteUrl": "https://pavan-sankiliraj.cv",
     "github": "github.com/Astral-mk4u48",
     "githubUrl": "https://github.com/Astral-mk4u48",
-    "linkedin": ""
+    "linkedin": "",
+    "photoUrl": "",
+    "showPhoto": false,
+    "hidePhotoOnPrint": false
   },
   "education": [
     {

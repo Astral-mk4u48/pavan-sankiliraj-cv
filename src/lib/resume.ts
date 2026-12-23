@@ -1,5 +1,6 @@
 export interface ResumeHeader {
   name: string;
+  tagline: string;
   location: string;
   email: string;
   website: string;
@@ -7,6 +8,9 @@ export interface ResumeHeader {
   github: string;
   githubUrl: string;
   linkedin: string;
+  photoUrl: string;
+  showPhoto: boolean;
+  hidePhotoOnPrint: boolean;
 }
 
 export interface ResumeEducation {
@@ -59,12 +63,26 @@ export interface ResumeData {
 export type SkillCategory = keyof ResumeSkills;
 
 export interface QuickCheckinInput {
+  profile?: {
+    tagline?: string;
+    location?: string;
+    website?: string;
+    github?: string;
+    linkedin?: string;
+    showPhoto?: boolean;
+    hidePhotoOnPrint?: boolean;
+  };
+  education?: {
+    coursework?: string;
+    notes?: string;
+  };
   newProject?: {
     title?: string;
     stack?: string;
     linkLabel?: string;
     linkUrl?: string;
     bullet?: string;
+    bullets?: string[];
   };
   taekwondoBelt?: string;
   serviceHours?: string;
@@ -83,6 +101,7 @@ export interface QuickCheckinInput {
     dates?: string;
     location?: string;
     bullet?: string;
+    bullets?: string[];
   };
   courseworkNote?: string;
 }
@@ -96,6 +115,14 @@ function asSafeUrl(value: unknown): string {
   const raw = asString(value, 500);
   if (!raw) return "";
   if (/^https?:\/\//i.test(raw)) return raw;
+  return "";
+}
+
+function asSafePhotoUrl(value: unknown): string {
+  const raw = asString(value, 500);
+  if (!raw) return "";
+  if (/^https?:\/\//i.test(raw)) return raw;
+  if (/^\/resume-photo\.(png|jpg|jpeg|webp)(\?v=\d+)?$/i.test(raw)) return raw;
   return "";
 }
 
@@ -118,6 +145,7 @@ export function validateResumeData(input: unknown): ResumeData | null {
 
   const header: ResumeHeader = {
     name,
+    tagline: asString(h.tagline, 200),
     location: asString(h.location, 120),
     email: asString(h.email, 160),
     website: asString(h.website, 160),
@@ -125,6 +153,9 @@ export function validateResumeData(input: unknown): ResumeData | null {
     github: asString(h.github, 160),
     githubUrl: asSafeUrl(h.githubUrl),
     linkedin: asString(h.linkedin, 200),
+    photoUrl: asSafePhotoUrl(h.photoUrl),
+    showPhoto: Boolean(h.showPhoto),
+    hidePhotoOnPrint: Boolean(h.hidePhotoOnPrint),
   };
 
   const education: ResumeEducation[] = Array.isArray(obj.education)
@@ -211,14 +242,78 @@ export function applyQuickCheckin(
   const next: ResumeData = structuredClone(base);
   let changed = false;
 
+  if (checkin.profile) {
+    const p = checkin.profile;
+    if (p.tagline !== undefined && p.tagline.trim() !== next.header.tagline) {
+      next.header.tagline = asString(p.tagline, 200);
+      changed = true;
+    }
+    if (p.location?.trim() && p.location.trim() !== next.header.location) {
+      next.header.location = asString(p.location, 120);
+      changed = true;
+    }
+    if (p.website?.trim() && p.website.trim() !== next.header.website) {
+      const clean = asString(p.website, 160);
+      next.header.website = clean.replace(/^https?:\/\//i, "");
+      next.header.websiteUrl = /^https?:\/\//i.test(clean)
+        ? clean
+        : `https://${clean}`;
+      changed = true;
+    }
+    if (p.github?.trim() && p.github.trim() !== next.header.github) {
+      const clean = asString(p.github, 160);
+      next.header.github = clean.replace(/^https?:\/\//i, "");
+      next.header.githubUrl = /^https?:\/\//i.test(clean)
+        ? clean
+        : `https://${clean}`;
+      changed = true;
+    }
+    if (p.linkedin !== undefined && p.linkedin.trim() !== next.header.linkedin) {
+      next.header.linkedin = asString(p.linkedin, 200);
+      changed = true;
+    }
+    if (typeof p.showPhoto === "boolean" && p.showPhoto !== next.header.showPhoto) {
+      next.header.showPhoto = p.showPhoto;
+      changed = true;
+    }
+    if (
+      typeof p.hidePhotoOnPrint === "boolean" &&
+      p.hidePhotoOnPrint !== next.header.hidePhotoOnPrint
+    ) {
+      next.header.hidePhotoOnPrint = p.hidePhotoOnPrint;
+      changed = true;
+    }
+  }
+
+  if (checkin.education && next.education.length > 0) {
+    if (checkin.education.coursework?.trim()) {
+      const note = asString(checkin.education.coursework, 300);
+      const existing = next.education[0].coursework;
+      next.education[0].coursework = existing ? `${existing}, ${note}` : note;
+      changed = true;
+    }
+    if (checkin.education.notes?.trim()) {
+      const note = asString(checkin.education.notes, 300);
+      const existing = next.education[0].notes;
+      next.education[0].notes = existing ? `${existing} · ${note}` : note;
+      changed = true;
+    }
+  }
+
   if (checkin.newProject?.title?.trim()) {
-    const bullet = asString(checkin.newProject.bullet, 400);
+    const bulletList = Array.isArray(checkin.newProject.bullets)
+      ? asStringArray(checkin.newProject.bullets, 8, 400)
+      : [];
+    const singleBullet = asString(checkin.newProject.bullet, 400);
+    const bullets =
+      bulletList.length > 0 ? bulletList : singleBullet ? [singleBullet] : [];
+
     next.projects.unshift({
       title: asString(checkin.newProject.title, 160),
       stack: asString(checkin.newProject.stack, 240),
       linkLabel: asString(checkin.newProject.linkLabel, 60) || "Live",
       linkUrl: asSafeUrl(checkin.newProject.linkUrl),
-      bullets: bullet ? [bullet] : [],
+      bullets,
     });
     changed = true;
   }
@@ -246,14 +341,19 @@ export function applyQuickCheckin(
 
   if (checkin.serviceHours?.trim()) {
     const hoursRaw = asString(checkin.serviceHours, 40).replace(/[^\d+]/g, "");
-    const hoursLabel = hoursRaw ? `${hoursRaw}${hoursRaw.endsWith("+") ? "" : "+"}` : asString(checkin.serviceHours, 40);
+    const hoursLabel = hoursRaw
+      ? `${hoursRaw}${hoursRaw.endsWith("+") ? "" : "+"}`
+      : asString(checkin.serviceHours, 40);
     const idx = next.honorsAndActivities.findIndex((item) =>
       /njhs|honor society|community service/i.test(`${item.title} ${item.detail}`),
     );
     if (idx !== -1) {
       const prev = next.honorsAndActivities[idx];
       const updatedDetail = /\d+\+?\s*(verified\s+)?hours/i.test(prev.detail)
-        ? prev.detail.replace(/\d+\+?\s*(verified\s+)?hours/i, `${hoursLabel} verified hours`)
+        ? prev.detail.replace(
+            /\d+\+?\s*(verified\s+)?hours/i,
+            `${hoursLabel} verified hours`,
+          )
         : `${hoursLabel} verified hours of community service. ${prev.detail}`.trim();
       next.honorsAndActivities[idx] = {
         ...prev,
@@ -273,7 +373,7 @@ export function applyQuickCheckin(
     next.honorsAndActivities.unshift({
       title: asString(checkin.newHonor.title, 200),
       detail: asString(checkin.newHonor.detail, 400),
-      date: asString(checkin.newHonor.date, 80) || new Date().getFullYear().toString(),
+      date: asString(checkin.newHonor.date, 80) || String(new Date().getFullYear()),
     });
     changed = true;
   }
@@ -290,21 +390,35 @@ export function applyQuickCheckin(
       .map((s) => s.trim())
       .filter(Boolean);
     for (const item of items) {
-      if (!next.skills[cat].some((existing) => existing.toLowerCase() === item.toLowerCase())) {
+      if (
+        !next.skills[cat].some(
+          (existing) => existing.toLowerCase() === item.toLowerCase(),
+        )
+      ) {
         next.skills[cat].push(item.slice(0, 80));
         changed = true;
       }
     }
   }
 
-  if (checkin.newExperience?.role?.trim() || checkin.newExperience?.organization?.trim()) {
-    const bullet = asString(checkin.newExperience.bullet, 400);
+  if (
+    checkin.newExperience?.role?.trim() ||
+    checkin.newExperience?.organization?.trim()
+  ) {
+    const bulletList = Array.isArray(checkin.newExperience.bullets)
+      ? asStringArray(checkin.newExperience.bullets, 8, 400)
+      : [];
+    const singleBullet = asString(checkin.newExperience.bullet, 400);
+    const bullets =
+      bulletList.length > 0 ? bulletList : singleBullet ? [singleBullet] : [];
+
     next.experience.unshift({
       role: asString(checkin.newExperience.role, 160),
       organization: asString(checkin.newExperience.organization, 160),
       dates: asString(checkin.newExperience.dates, 80) || "Present",
-      location: asString(checkin.newExperience.location, 120) || next.header.location,
-      bullets: bullet ? [bullet] : [],
+      location:
+        asString(checkin.newExperience.location, 120) || next.header.location,
+      bullets,
     });
     changed = true;
   }
