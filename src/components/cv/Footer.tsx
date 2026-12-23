@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE_CONFIG } from "@/data/portfolio";
 
 export function Footer() {
@@ -26,6 +27,12 @@ export function Footer() {
           >
             GitHub
           </a>
+          <Link
+            href="/resume"
+            className="inline-flex min-h-10 items-center text-ink-secondary transition-colors hover:text-ink"
+          >
+            Resume
+          </Link>
           <a
             href="/drive"
             className="inline-flex min-h-10 items-center text-ink-secondary transition-colors hover:text-ink"

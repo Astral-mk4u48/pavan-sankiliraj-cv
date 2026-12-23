@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 interface TopBarProps {
   onLaunchDrive: () => void;
 }
@@ -43,6 +45,12 @@ export function TopBar({ onLaunchDrive }: TopBarProps) {
           >
             Honors
           </a>
+          <Link
+            href="/resume"
+            className="inline-flex min-h-10 items-center whitespace-nowrap px-2 text-xs text-ink-secondary transition-colors hover:text-ink sm:text-sm"
+          >
+            Resume
+          </Link>
           <button
             type="button"
             onClick={onLaunchDrive}
