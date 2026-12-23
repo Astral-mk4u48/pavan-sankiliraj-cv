@@ -1,4 +1,3 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import bundledResume from "@/data/resume.json";
 import {
@@ -7,18 +6,19 @@ import {
   type QuickCheckinInput,
   type ResumeData,
 } from "@/lib/resume";
+import { verifyResumeAdminAuth } from "@/lib/resume-auth";
 
 const FILE_PATH = "src/data/resume.json";
 const DEFAULT_REPO = "Astral-mk4u48/pavan-sankiliraj-cv";
 const DEFAULT_BRANCH = "main";
 const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // 2 MB
 
-function isSecretValid(provided: string, expected: string): boolean {
-  const a = Buffer.from(provided, "utf8");
-  const b = Buffer.from(expected, "utf8");
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
-}
+const ALLOWED_PHOTO_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
 
 function getGitHubConfig() {
   const token = process.env.GITHUB_TOKEN?.trim() || "";
@@ -34,10 +34,18 @@ function getGitHubConfig() {
   };
 }
 
+function githubHeaders(token: string) {
+  return {
+    Authorization: `Bearer ${token}`,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "pavan-sankiliraj-cv",
+  };
+}
+
 interface GitHubContentResponse {
   sha?: string;
   content?: string;
-  encoding?: string;
 }
 
 interface GitHubCommitResponse {
@@ -47,6 +55,39 @@ interface GitHubCommitResponse {
   };
 }
 
+async function checkGitHubPushPermission(cfg: {
+  token: string;
+  repo: string;
+}): Promise<boolean> {
+  try {
+    const res = await fetch(`https://api.github.com/repos/${cfg.repo}`, {
+      headers: githubHeaders(cfg.token),
+      cache: "no-store",
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as {
+      permissions?: { push?: boolean };
+    };
+    return Boolean(data.permissions?.push);
+  } catch {
+    return false;
+  }
+}
+
+async function fetchGitHubFileSha(
+  cfg: { token: string; repo: string; branch: string },
+  path: string,
+): Promise<string | null> {
+  const url = `https://api.github.com/repos/${cfg.repo}/contents/${path}?ref=${encodeURIComponent(cfg.branch)}`;
+  const res = await fetch(url, {
+    headers: githubHeaders(cfg.token),
+    cache: "no-store",
+  });
+  if (!res.ok) return null;
+  const data = (await res.json()) as GitHubContentResponse;
+  return data.sha ?? null;
+}
+
 async function fetchGitHubResume(cfg: {
   token: string;
   repo: string;
@@ -54,12 +95,7 @@ async function fetchGitHubResume(cfg: {
 }): Promise<{ sha: string; resume: ResumeData } | { error: string; status: number }> {
   const url = `https://api.github.com/repos/${cfg.repo}/contents/${FILE_PATH}?ref=${encodeURIComponent(cfg.branch)}`;
   const res = await fetch(url, {
-    headers: {
-      Authorization: `Bearer ${cfg.token}`,
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "pavan-sankiliraj-cv",
-    },
+    headers: githubHeaders(cfg.token),
     cache: "no-store",
   });
 
@@ -129,21 +165,32 @@ export async function POST(request: Request) {
 
   const payload = body as {
     secret?: unknown;
+    token?: unknown;
     action?: unknown;
     mode?: unknown;
     quickCheckin?: unknown;
     resume?: unknown;
+    photoUpload?: unknown;
     commitMessage?: unknown;
   };
 
   const providedSecret =
     typeof payload.secret === "string"
       ? payload.secret
-      : request.headers.get("x-resume-admin-secret") ?? "";
+      : request.headers.get("x-resume-admin-secret") ?? undefined;
+  const providedToken =
+    typeof payload.token === "string"
+      ? payload.token
+      : request.headers.get("x-resume-magic-token") ?? undefined;
 
-  if (!isSecretValid(providedSecret, adminSecret)) {
+  if (
+    !verifyResumeAdminAuth(
+      { secret: providedSecret, token: providedToken },
+      adminSecret,
+    )
+  ) {
     return NextResponse.json(
-      { ok: false, error: "Invalid admin passphrase." },
+      { ok: false, error: "Invalid or expired magic link / passphrase." },
       { status: 401 },
     );
   }
@@ -151,6 +198,10 @@ export async function POST(request: Request) {
   const gh = getGitHubConfig();
 
   if (payload.action === "verify") {
+    const githubCanPush = gh.configured
+      ? await checkGitHubPushPermission(gh)
+      : false;
+
     if (gh.configured) {
       const remote = await fetchGitHubResume(gh);
       if (!("error" in remote)) {
@@ -158,6 +209,7 @@ export async function POST(request: Request) {
           ok: true,
           resume: remote.resume,
           githubConfigured: true,
+          githubCanPush,
           repo: gh.repo,
           branch: gh.branch,
         });
@@ -166,8 +218,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       ok: true,
-      resume: bundledResume as ResumeData,
+      resume: validateResumeData(bundledResume) ?? (bundledResume as ResumeData),
       githubConfigured: gh.configured,
+      githubCanPush,
       repo: gh.repo,
       branch: gh.branch,
     });
@@ -226,6 +279,73 @@ export async function POST(request: Request) {
     );
   }
 
+  // Optional profile photo upload committed to public/resume-photo.<ext>
+  let photoCommitted = false;
+  if (payload.photoUpload && typeof payload.photoUpload === "object") {
+    const pu = payload.photoUpload as { mimeType?: unknown; base64?: unknown };
+    const mimeType = typeof pu.mimeType === "string" ? pu.mimeType.trim() : "";
+    const base64 =
+      typeof pu.base64 === "string"
+        ? pu.base64.replace(/^data:image\/[a-zA-Z+]+;base64,/, "").trim()
+        : "";
+    const ext = ALLOWED_PHOTO_TYPES[mimeType];
+    if (!ext || !base64) {
+      return NextResponse.json(
+        { ok: false, error: "Profile photo must be JPG, PNG, or WebP." },
+        { status: 400 },
+      );
+    }
+    const imageBuf = Buffer.from(base64, "base64");
+    if (imageBuf.length === 0 || imageBuf.length > MAX_PHOTO_BYTES) {
+      return NextResponse.json(
+        { ok: false, error: "Profile photo must be smaller than 2 MB." },
+        { status: 400 },
+      );
+    }
+
+    const photoPath = `public/resume-photo.${ext}`;
+    const existingSha = await fetchGitHubFileSha(gh, photoPath);
+    const photoRes = await fetch(
+      `https://api.github.com/repos/${gh.repo}/contents/${photoPath}`,
+      {
+        method: "PUT",
+        headers: {
+          ...githubHeaders(gh.token),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: `chore(resume): update profile photo (${photoPath})`,
+          content: imageBuf.toString("base64"),
+          branch: gh.branch,
+          ...(existingSha ? { sha: existingSha } : {}),
+          committer: {
+            name: "Pavan",
+            email: "Pavan.sankiliraj@gmail.com",
+          },
+        }),
+      },
+    );
+
+    if (!photoRes.ok) {
+      const errText = await photoRes.text();
+      console.error("[api/resume/update] GitHub photo PUT error:", {
+        status: photoRes.status,
+        body: errText,
+      });
+      return NextResponse.json(
+        {
+          ok: false,
+          error: `Photo upload failed (HTTP ${photoRes.status}). Ensure GITHUB_TOKEN has contents:write permission.`,
+        },
+        { status: 502 },
+      );
+    }
+
+    nextResume.header.photoUrl = `/resume-photo.${ext}?v=${Date.now()}`;
+    nextResume.header.showPhoto = true;
+    photoCommitted = true;
+  }
+
   const rawMessage =
     typeof payload.commitMessage === "string"
       ? payload.commitMessage.trim().slice(0, 120)
@@ -243,11 +363,8 @@ export async function POST(request: Request) {
     const putRes = await fetch(putUrl, {
       method: "PUT",
       headers: {
-        Authorization: `Bearer ${gh.token}`,
-        Accept: "application/vnd.github+json",
+        ...githubHeaders(gh.token),
         "Content-Type": "application/json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "pavan-sankiliraj-cv",
       },
       body: JSON.stringify({
         message: commitMessage,
@@ -282,6 +399,7 @@ export async function POST(request: Request) {
       resume: nextResume,
       commitSha: commitData.commit?.sha ?? null,
       commitUrl: commitData.commit?.html_url ?? null,
+      photoCommitted,
     });
   } catch (err) {
     console.error("[api/resume/update] GitHub PUT fetch failed:", err);
