@@ -1,42 +1,95 @@
 .resume-page-bg {
   min-height: 100svh;
-  background-color: #f3f4f6;
-  color: #111111;
+  background-color: #E6E5E0;
+  color: #111214;
 }
 
 .resume-paper {
+  position: relative;
   width: 100%;
   max-width: 8.5in;
   margin: 0 auto;
   padding: 0.45in;
-  background-color: #ffffff;
-  color: #111111;
-  font-family: Georgia, "Times New Roman", Times, serif;
-  font-size: 9.25pt;
-  line-height: 1.28;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.06);
-  border: 1px solid #e5e7eb;
+  background-color: #FFFFFF;
+  color: #111214;
+  font-family: var(--font-jakarta), "Plus Jakarta Sans", -apple-system, sans-serif;
+  font-size: 8.9pt;
+  line-height: 1.32;
+  border: 1px solid #CFCBC2;
+  border-top: 3px solid #D92338;
+  box-shadow: 0 1px 3px rgba(17, 18, 20, 0.06), 0 10px 28px rgba(17, 18, 20, 0.07);
 }
 
 .resume-paper a {
-  color: #111111;
+  color: #111214;
   text-decoration: underline;
-  text-decoration-thickness: 0.5px;
+  text-decoration-color: #CFCBC2;
+  text-decoration-thickness: 1px;
   text-underline-offset: 2px;
 }
 
+.resume-paper a:hover {
+  color: #D92338;
+  text-decoration-color: #D92338;
+}
+
+.resume-header-name {
+  font-family: var(--font-syne), "Syne", sans-serif;
+  font-size: 20pt;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.06;
+  color: #111214;
+  margin: 0;
+}
+
+.resume-meta {
+  font-family: var(--font-jetbrains), "JetBrains Mono", monospace;
+  font-size: 7.75pt;
+  color: #52545C;
+}
+
+.resume-photo-frame {
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  border: 1px solid #CFCBC2;
+  padding: 2px;
+  background-color: #EFECE6;
+}
+
+.resume-photo-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .resume-section-heading {
-  font-size: 9.5pt;
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-jetbrains), "JetBrains Mono", monospace;
+  font-size: 7.75pt;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #000000;
-  border-bottom: 1px solid #111111;
-  padding-bottom: 2px;
-  margin-top: 10px;
-  margin-bottom: 5px;
+  letter-spacing: 0.09em;
+  color: #B81B2D;
+  border-bottom: 1px solid #CFCBC2;
+  padding-bottom: 3px;
+  margin-top: 11px;
+  margin-bottom: 6px;
   break-after: avoid;
   page-break-after: avoid;
+}
+
+.resume-section-heading::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 2px;
+  background-color: #D92338;
+  flex-shrink: 0;
 }
 
 .resume-entry {
@@ -46,12 +99,17 @@
 
 .resume-list {
   list-style-type: disc;
-  padding-left: 16px;
+  padding-left: 15px;
   margin-top: 2px;
+  color: #2A2C32;
 }
 
 .resume-list li {
   margin-bottom: 1.5px;
+}
+
+.resume-list li::marker {
+  color: #D92338;
 }
 
 @media screen and (max-width: 640px) {
@@ -64,20 +122,26 @@
 @media print {
   @page {
     size: letter;
-    margin: 0.45in;
+    margin: 0.42in;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   html,
   body,
   .resume-page-bg {
-    background: #ffffff !important;
-    color: #000000 !important;
+    background: #FFFFFF !important;
+    color: #111214 !important;
     margin: 0 !important;
     padding: 0 !important;
     min-height: 0 !important;
   }
 
-  .resume-no-print {
+  .resume-no-print,
+  .resume-photo-hide-print {
     display: none !important;
   }
 
@@ -92,20 +156,27 @@
     margin: 0 !important;
     padding: 0 !important;
     border: none !important;
+    border-top: 2.5px solid #B81B2D !important;
+    padding-top: 10px !important;
     box-shadow: none !important;
-    background: #ffffff !important;
-    color: #000000 !important;
-    font-size: 9.2pt !important;
-    line-height: 1.26 !important;
+    background: #FFFFFF !important;
+    color: #111214 !important;
+    font-size: 8.7pt !important;
+    line-height: 1.28 !important;
   }
 
   .resume-paper a {
-    color: #000000 !important;
+    color: #111214 !important;
     text-decoration: none !important;
   }
 
   .resume-section-heading {
-    color: #000000 !important;
-    border-bottom-color: #000000 !important;
+    color: #B81B2D !important;
+    border-bottom-color: #CFCBC2 !important;
+  }
+
+  .resume-photo-frame {
+    width: 0.72in;
+    height: 0.72in;
   }
 }

@@ -2,11 +2,21 @@ import type { ResumeData } from "@/lib/resume";
 
 interface ResumeSheetProps {
   data: ResumeData;
+  photoOverrideUrl?: string;
 }
 
-export function ResumeSheet({ data }: ResumeSheetProps) {
-  const { header, education, experience, projects, skills, honorsAndActivities } =
-    data;
+export function ResumeSheet({ data, photoOverrideUrl }: ResumeSheetProps) {
+  const {
+    header,
+    education,
+    experience,
+    projects,
+    skills,
+    honorsAndActivities,
+  } = data;
+
+  const activePhotoUrl = photoOverrideUrl || header.photoUrl;
+  const shouldRenderPhoto = Boolean(header.showPhoto && activePhotoUrl);
 
   const contactItems: Array<{ label: string; href?: string }> = [];
   if (header.location) contactItems.push({ label: header.location });
@@ -36,51 +46,74 @@ export function ResumeSheet({ data }: ResumeSheetProps) {
 
   return (
     <article className="resume-paper" aria-label={`${header.name} Resume`}>
-      {/* Header */}
-      <header style={{ textAlign: "center", marginBottom: "8px" }}>
-        <h1
-          style={{
-            fontSize: "20pt",
-            fontWeight: 700,
-            letterSpacing: "0.01em",
-            lineHeight: 1.1,
-            color: "#000000",
-            margin: 0,
-          }}
-        >
-          {header.name}
-        </h1>
-        <p
-          style={{
-            fontSize: "8.75pt",
-            color: "#222222",
-            marginTop: "3px",
-            marginBottom: 0,
-          }}
-        >
-          {contactItems.map((item, idx) => (
-            <span key={`${item.label}-${idx}`}>
-              {idx > 0 ? (
-                <span style={{ margin: "0 6px", color: "#555555" }}>|</span>
-              ) : null}
-              {item.href ? (
-                <a
-                  href={item.href}
-                  target={item.href.startsWith("http") ? "_blank" : undefined}
-                  rel={
-                    item.href.startsWith("http")
-                      ? "noopener noreferrer"
-                      : undefined
-                  }
-                >
-                  {item.label}
-                </a>
-              ) : (
-                <span>{item.label}</span>
-              )}
-            </span>
-          ))}
-        </p>
+      {/* Editorial Header */}
+      <header
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "16px",
+          paddingBottom: "8px",
+          borderBottom: "1px solid #CFCBC2",
+        }}
+      >
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <h1 className="resume-header-name">{header.name}</h1>
+          {header.tagline ? (
+            <p
+              style={{
+                fontSize: "8.8pt",
+                color: "#52545C",
+                marginTop: "2px",
+                marginBottom: 0,
+              }}
+            >
+              {header.tagline}
+            </p>
+          ) : null}
+          <p
+            className="resume-meta"
+            style={{
+              marginTop: "5px",
+              marginBottom: 0,
+              lineHeight: 1.45,
+            }}
+          >
+            {contactItems.map((item, idx) => (
+              <span key={`${item.label}-${idx}`}>
+                {idx > 0 ? (
+                  <span style={{ margin: "0 6px", color: "#CFCBC2" }}>|</span>
+                ) : null}
+                {item.href ? (
+                  <a
+                    href={item.href}
+                    target={item.href.startsWith("http") ? "_blank" : undefined}
+                    rel={
+                      item.href.startsWith("http")
+                        ? "noopener noreferrer"
+                        : undefined
+                    }
+                  >
+                    {item.label}
+                  </a>
+                ) : (
+                  <span>{item.label}</span>
+                )}
+              </span>
+            ))}
+          </p>
+        </div>
+
+        {shouldRenderPhoto ? (
+          <div
+            className={`resume-photo-frame ${
+              header.hidePhotoOnPrint ? "resume-photo-hide-print" : ""
+            }`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={activePhotoUrl} alt={`${header.name} headshot`} />
+          </div>
+        ) : null}
       </header>
 
       {/* Education */}
@@ -91,7 +124,7 @@ export function ResumeSheet({ data }: ResumeSheetProps) {
             <div
               key={`${edu.school}-${idx}`}
               className="resume-entry"
-              style={{ marginBottom: idx < education.length - 1 ? "4px" : 0 }}
+              style={{ marginBottom: idx < education.length - 1 ? "5px" : 0 }}
             >
               <div
                 style={{
@@ -101,8 +134,10 @@ export function ResumeSheet({ data }: ResumeSheetProps) {
                   gap: "12px",
                 }}
               >
-                <strong style={{ fontSize: "9.5pt" }}>{edu.school}</strong>
-                <span style={{ fontSize: "8.75pt", whiteSpace: "nowrap" }}>
+                <strong style={{ fontSize: "9.4pt", color: "#111214" }}>
+                  {edu.school}
+                </strong>
+                <span className="resume-meta" style={{ whiteSpace: "nowrap" }}>
                   {edu.graduation}
                 </span>
               </div>
@@ -112,20 +147,21 @@ export function ResumeSheet({ data }: ResumeSheetProps) {
                   justifyContent: "space-between",
                   alignItems: "baseline",
                   gap: "12px",
-                  fontStyle: "italic",
-                  fontSize: "8.85pt",
+                  fontSize: "8.6pt",
+                  color: "#52545C",
                 }}
               >
                 <span>{edu.degree}</span>
                 <span style={{ whiteSpace: "nowrap" }}>{edu.location}</span>
               </div>
               {edu.coursework ? (
-                <p style={{ fontSize: "8.7pt", marginTop: "1.5px" }}>
-                  <strong>Relevant Coursework:</strong> {edu.coursework}
+                <p style={{ fontSize: "8.4pt", marginTop: "2px", color: "#2A2C32" }}>
+                  <strong style={{ color: "#111214" }}>Relevant Coursework:</strong>{" "}
+                  {edu.coursework}
                 </p>
               ) : null}
               {edu.notes ? (
-                <p style={{ fontSize: "8.7pt", marginTop: "1.5px" }}>
+                <p style={{ fontSize: "8.4pt", marginTop: "1.5px", color: "#2A2C32" }}>
                   {edu.notes}
                 </p>
               ) : null}
@@ -152,8 +188,10 @@ export function ResumeSheet({ data }: ResumeSheetProps) {
                   gap: "12px",
                 }}
               >
-                <strong style={{ fontSize: "9.35pt" }}>{exp.role}</strong>
-                <span style={{ fontSize: "8.7pt", whiteSpace: "nowrap" }}>
+                <strong style={{ fontSize: "9.15pt", color: "#111214" }}>
+                  {exp.role}
+                </strong>
+                <span className="resume-meta" style={{ whiteSpace: "nowrap" }}>
                   {exp.dates}
                 </span>
               </div>
@@ -163,8 +201,8 @@ export function ResumeSheet({ data }: ResumeSheetProps) {
                   justifyContent: "space-between",
                   alignItems: "baseline",
                   gap: "12px",
-                  fontStyle: "italic",
-                  fontSize: "8.8pt",
+                  fontSize: "8.5pt",
+                  color: "#52545C",
                 }}
               >
                 <span>{exp.organization}</span>
@@ -201,12 +239,16 @@ export function ResumeSheet({ data }: ResumeSheetProps) {
                   flexWrap: "wrap",
                 }}
               >
-                <div>
-                  <strong style={{ fontSize: "9.35pt" }}>{proj.title}</strong>
+                <div style={{ minWidth: 0 }}>
+                  <strong style={{ fontSize: "9.15pt", color: "#111214" }}>
+                    {proj.title}
+                  </strong>
                   {proj.stack ? (
-                    <span style={{ fontSize: "8.55pt", fontStyle: "italic" }}>
-                      {" "}
-                      | {proj.stack}
+                    <span
+                      className="resume-meta"
+                      style={{ marginLeft: "6px", fontSize: "7.5pt" }}
+                    >
+                      [{proj.stack}]
                     </span>
                   ) : null}
                 </div>
@@ -215,12 +257,13 @@ export function ResumeSheet({ data }: ResumeSheetProps) {
                     href={proj.linkUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ fontSize: "8.5pt", whiteSpace: "nowrap" }}
+                    className="resume-meta"
+                    style={{ whiteSpace: "nowrap", color: "#B81B2D" }}
                   >
                     {proj.linkLabel || "Link"}
                   </a>
                 ) : proj.linkLabel ? (
-                  <span style={{ fontSize: "8.5pt", whiteSpace: "nowrap" }}>
+                  <span className="resume-meta" style={{ whiteSpace: "nowrap" }}>
                     {proj.linkLabel}
                   </span>
                 ) : null}
@@ -240,21 +283,26 @@ export function ResumeSheet({ data }: ResumeSheetProps) {
       {/* Technical Skills */}
       <section className="resume-entry">
         <h2 className="resume-section-heading">Technical Skills</h2>
-        <div style={{ fontSize: "8.9pt", lineHeight: 1.32 }}>
+        <div style={{ fontSize: "8.55pt", lineHeight: 1.38, color: "#2A2C32" }}>
           {skills.languages.length > 0 ? (
             <p style={{ margin: "1.5px 0" }}>
-              <strong>Languages:</strong> {skills.languages.join(", ")}
+              <strong style={{ color: "#111214" }}>Languages:</strong>{" "}
+              {skills.languages.join(", ")}
             </p>
           ) : null}
           {skills.frameworksAndTools.length > 0 ? (
             <p style={{ margin: "1.5px 0" }}>
-              <strong>Frameworks &amp; Tools:</strong>{" "}
+              <strong style={{ color: "#111214" }}>
+                Frameworks &amp; Tools:
+              </strong>{" "}
               {skills.frameworksAndTools.join(", ")}
             </p>
           ) : null}
           {skills.hardwareAndSystems.length > 0 ? (
             <p style={{ margin: "1.5px 0" }}>
-              <strong>Hardware &amp; Systems:</strong>{" "}
+              <strong style={{ color: "#111214" }}>
+                Hardware &amp; Systems:
+              </strong>{" "}
               {skills.hardwareAndSystems.join(", ")}
             </p>
           ) : null}
@@ -265,7 +313,7 @@ export function ResumeSheet({ data }: ResumeSheetProps) {
       {honorsAndActivities.length > 0 ? (
         <section>
           <h2 className="resume-section-heading">Honors &amp; Activities</h2>
-          <div style={{ fontSize: "8.85pt" }}>
+          <div style={{ fontSize: "8.5pt", color: "#2A2C32" }}>
             {honorsAndActivities.map((item, idx) => (
               <div
                 key={`${item.title}-${idx}`}
@@ -280,11 +328,11 @@ export function ResumeSheet({ data }: ResumeSheetProps) {
                 }}
               >
                 <div>
-                  <strong>{item.title}</strong>
+                  <strong style={{ color: "#111214" }}>{item.title}</strong>
                   {item.detail ? <span> — {item.detail}</span> : null}
                 </div>
                 {item.date ? (
-                  <span style={{ fontSize: "8.5pt", whiteSpace: "nowrap" }}>
+                  <span className="resume-meta" style={{ whiteSpace: "nowrap" }}>
                     {item.date}
                   </span>
                 ) : null}
