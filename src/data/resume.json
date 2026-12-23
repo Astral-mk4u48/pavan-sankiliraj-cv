@@ -1,0 +1,173 @@
+{
+  "lastUpdated": "2026-12-23",
+  "header": {
+    "name": "Pavan Sankiliraj",
+    "location": "Coppell, TX",
+    "email": "me@pavan-sankiliraj.cv",
+    "website": "pavan-sankiliraj.cv",
+    "websiteUrl": "https://pavan-sankiliraj.cv",
+    "github": "github.com/Astral-mk4u48",
+    "githubUrl": "https://github.com/Astral-mk4u48",
+    "linkedin": ""
+  },
+  "education": [
+    {
+      "school": "Coppell High School 9",
+      "location": "Coppell, TX",
+      "degree": "High School Diploma — Focus: Robotics, CS&E, and AI",
+      "graduation": "Expected May 2030",
+      "coursework": "",
+      "notes": "CISD Board of Trustees Academic Achievement Recognition (3rd in District, May 2026)"
+    }
+  ],
+  "experience": [
+    {
+      "role": "Chief Technology Officer (CTO)",
+      "organization": "America 4 Africa (A4A)",
+      "dates": "Present",
+      "location": "Coppell, TX",
+      "bullets": [
+        "Led technical architecture, donation portal routing, and digital campaign infrastructure for regional aid initiatives.",
+        "Built and deployed responsive campaign web layouts on Vercel backed by Cloudflare DNS."
+      ]
+    },
+    {
+      "role": "Co-Executive & Student Central Technician Operator",
+      "organization": "Water the Willow (501(c)(3) Youth-Led Non-Profit)",
+      "dates": "Present",
+      "location": "Coppell, TX",
+      "bullets": [
+        "Developed the active volunteer operations platform (waterthewillow.org) with PostgreSQL shift scheduling and service-hour ledger exports.",
+        "Coordinated live technical logistics and event operations across student-run community drives."
+      ]
+    },
+    {
+      "role": "Web Developer & Python Club Tutor",
+      "organization": "Coding Buds",
+      "dates": "2025–2026",
+      "location": "Coppell, TX",
+      "bullets": [
+        "Refactored responsive frontend layouts and built step-by-step mentorship tutorial tracks using HTML/CSS, JavaScript, and Vercel.",
+        "Mentored peers in foundational Python programming and debugging workflows."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "title": "astral-node Homelab & Distributed Telemetry",
+      "stack": "Ubuntu 24.04 LTS, Docker, Tailscale, PM2, Upstash Redis, Next.js",
+      "linkLabel": "Live",
+      "linkUrl": "https://astral-node-telemetry.vercel.app",
+      "bullets": [
+        "Repurposed a headless Dell Latitude 7480 motherboard (32GB DDR4, M.2 SATA + dual-bay 2TB HDD dock) into a 24/7 Ubuntu 24.04 LTS server.",
+        "Built an outbound PM2 collector pushing health snapshots to Upstash Redis for a Vercel-hosted observability dashboard with zero inbound ports."
+      ]
+    },
+    {
+      "title": "Multi-Tenant Event Analytics & Webhook Platform",
+      "stack": "Next.js, TypeScript, PostgreSQL RLS, Redis, BullMQ, Vercel",
+      "linkLabel": "Live",
+      "linkUrl": "https://multi-tenant-event-analytics.vercel.app",
+      "bullets": [
+        "Engineered isolated tenant API keys with PostgreSQL Row-Level Security and HMAC-SHA256 signed outbound webhooks.",
+        "Decoupled ingestion latency from downstream retries using Redis/BullMQ durable worker queues and delivery attempt logs."
+      ]
+    },
+    {
+      "title": "Morphing Lattice Tumbleweed Rover",
+      "stack": "Python, PyTorch, C++, ESP32-S3, Parametric CAD",
+      "linkLabel": "DRSEF Senior Research",
+      "linkUrl": "",
+      "bullets": [
+        "Ongoing 2026–2027 DRSEF Senior Division research rover optimizing compliant lattice stiffness offline in PyTorch for adaptive wind locomotion.",
+        "Paired parametric CAD shells with ESP32-S3 IMU orientation polling and C++ actuation routines for terrain anchoring."
+      ]
+    },
+    {
+      "title": "StarkCore ESP32-S3 Hardware Model",
+      "stack": "ESP32-S3, MicroPython, C++, I2C 1602 LCD",
+      "linkLabel": "Texas TSA Hardware",
+      "linkUrl": "",
+      "bullets": [
+        "Built a standalone Texas TSA competition hardware model pairing an ESP32-S3 microcontroller with a 1602 I2C display.",
+        "Implemented non-blocking polling loops to keep sensor sampling and local diagnostic readouts responsive within constrained SRAM."
+      ]
+    },
+    {
+      "title": "Rune Health (Archived Demo)",
+      "stack": "Next.js, TypeScript, Supabase RLS, Gemini 2.5 Flash, Resend",
+      "linkLabel": "Demo",
+      "linkUrl": "https://therunehealth.vercel.app/login",
+      "bullets": [
+        "Completed full-stack health tracker parsing natural-language meal logs into structured macros with Gemini 2.5 Flash under Supabase RLS.",
+        "Shipped 400+ exercises, 500+ customizable recipes, caloric charting, and Google OAuth; preserved as a live demo."
+      ]
+    }
+  ],
+  "skills": {
+    "languages": [
+      "Python",
+      "TypeScript",
+      "JavaScript",
+      "C++",
+      "SQL",
+      "HTML/CSS"
+    ],
+    "frameworksAndTools": [
+      "Next.js",
+      "React",
+      "FastAPI",
+      "Supabase",
+      "LangGraph",
+      "Ollama",
+      "BullMQ",
+      "Git",
+      "Vercel"
+    ],
+    "hardwareAndSystems": [
+      "ESP32-S3",
+      "MicroPython",
+      "I2C/Sensors",
+      "3D Prototyping",
+      "Hardware Teardown",
+      "Ubuntu 24.04 LTS",
+      "Docker",
+      "Tailscale",
+      "PM2",
+      "Cloudflare DNS",
+      "Upstash Redis"
+    ]
+  },
+  "honorsAndActivities": [
+    {
+      "title": "CISD Board of Trustees Academic Achievement Recognition",
+      "detail": "Formally called up and honored by the Coppell ISD Board of Trustees for placing 3rd in the District.",
+      "date": "May 2026"
+    },
+    {
+      "title": "Dallas Regional Science & Engineering Fair (DRSEF) — 3rd Place",
+      "detail": "Junior Division Physics & Astronomy for a vacuum-formed parabolic solar reflector with thermal efficiency data.",
+      "date": "April 2026"
+    },
+    {
+      "title": "National Junior Honor Society (NJHS)",
+      "detail": "250+ verified hours of community service and leadership.",
+      "date": "2026"
+    },
+    {
+      "title": "Texas TSA Competitor",
+      "detail": "Computer Science, Web Design, and Architectural Design (StarkCore ESP32-S3 model).",
+      "date": "Present"
+    },
+    {
+      "title": "MATHCOUNTS",
+      "detail": "Competition mathematics study and problem-solving training.",
+      "date": "Ongoing"
+    },
+    {
+      "title": "Taekwondo Brown Belt — Vanguard Martial Arts",
+      "detail": "4x/week training focused on discipline, focus, and consistency.",
+      "date": "Ongoing"
+    }
+  ]
+}
